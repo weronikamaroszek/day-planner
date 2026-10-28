@@ -1,0 +1,469 @@
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+
+const EmojiPicker = lazy(() => import('emoji-picker-react'))
+
+type View = 'today' | 'tomorrow' | 'notebook' | 'routines' | 'history'
+type CheckShape = 'circle' | 'square' | 'rounded' | 'diamond'
+type NotebookTask = { id: string; title: string; emoji: string; pinned: boolean }
+type PlanTask = { id: string; title: string; emoji: string; completed: boolean; notebookTaskId?: string }
+type Store = { notebook: NotebookTask[]; plans: Record<string, PlanTask[]> }
+type ComposerTarget = 'plan' | 'notebook'
+type Palette = { name: string; color: string }
+const STORAGE_KEY = 'day-ahead-v1'
+const THEME_KEY = 'day-ahead-cool-color'
+const SHAPE_KEY = 'day-ahead-check-shape'
+const PAGE_EMOJI_KEY = 'day-ahead-page-emojis'
+const FAVORITE_PALETTES_KEY = 'day-ahead-favorite-palettes'
+const palettes: Palette[] = [
+  { name: 'Rose', color: '#d47e92' }, { name: 'Coral', color: '#d98572' }, { name: 'Peach', color: '#d79d75' },
+  { name: 'Amber', color: '#c99c4f' }, { name: 'Lemon', color: '#b8ae4f' }, { name: 'Olive', color: '#94a36b' },
+  { name: 'Mint', color: '#78a98b' }, { name: 'Sea glass', color: '#68a49d' }, { name: 'Ocean', color: '#5f98ab' },
+  { name: 'Sky blue', color: '#759fd2' }, { name: 'Indigo', color: '#7887bd' }, { name: 'Lavender', color: '#998ab6' },
+  { name: 'Orchid', color: '#b17da7' }, { name: 'Berry', color: '#aa718d' }, { name: 'Slate', color: '#788a9c' },
+]
+const dateKey = (date: Date) => date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
+const addDays = (date: Date, amount: number) => { const copy = new Date(date); copy.setDate(copy.getDate() + amount); return copy }
+const prettyDate = (date: Date, options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }) => new Intl.DateTimeFormat('en-US', options).format(date)
+type EmojiPage = 'today' | 'tomorrow' | 'notebook' | 'routines' | 'history'
+const defaultPageEmojis: Record<EmojiPage, string> = { today: '🌅', tomorrow: '🌇', notebook: '📋', routines: '📌', history: '🗓️' }
+
+function starterStore(): Store {
+  const now = new Date()
+  const tomorrow = dateKey(addDays(now, 1))
+  const today = dateKey(now)
+  const yesterday = dateKey(addDays(now, -1))
+  const notebook: NotebookTask[] = [
+    { id: 'n-wake', title: 'Wake up at 5:30 AM', emoji: '🌅', pinned: true },
+    { id: 'n-water', title: 'Have a glass of water', emoji: '💧', pinned: true },
+    { id: 'n-read', title: 'Read for a little while', emoji: '📖', pinned: false },
+    { id: 'n-dentist', title: 'Book a dentist appointment', emoji: '🦷', pinned: false },
+    { id: 'n-parcel', title: 'Pick up a parcel', emoji: '📦', pinned: false },
+    { id: 'n-library', title: 'Return library books', emoji: '📚', pinned: false },
+    { id: 'n-meals', title: 'Plan a few easy meals for the week', emoji: '🥗', pinned: false },
+  ]
+  const routine = (id: string, title: string, emoji: string, notebookTaskId: string): PlanTask => ({ id, title, emoji, notebookTaskId, completed: false })
+  return {
+    notebook,
+    plans: {
+      [today]: [
+        routine('today-wake', notebook[0].title, notebook[0].emoji, notebook[0].id),
+        routine('today-water', notebook[1].title, notebook[1].emoji, notebook[1].id),
+        { id: 'today-focus', title: 'Choose one thing to move forward', emoji: '🌱', completed: true },
+        { id: 'today-walk', title: 'Step outside for a little fresh air', emoji: '🚶', completed: false },
+      ],
+      [tomorrow]: [
+        routine('tomorrow-wake', notebook[0].title, notebook[0].emoji, notebook[0].id),
+        routine('tomorrow-water', notebook[1].title, notebook[1].emoji, notebook[1].id),
+        { id: 'tomorrow-focus', title: 'Make a little room for focused work', emoji: '🧠', completed: false },
+      ],
+      [yesterday]: [
+        { id: 'yesterday-1', title: 'Clear the kitchen counter', emoji: '🧺', completed: true },
+        { id: 'yesterday-2', title: 'Read for a little while', emoji: '📖', completed: false },
+      ],
+    },
+  }
+}
+
+function readStore(): Store {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved) {
+      const data = JSON.parse(saved) as {
+        notebook?: Array<{ id: string; title: string; emoji?: string; pinned?: boolean }>
+        inbox?: Array<{ id: string; title: string; emoji?: string; pinned?: boolean }>
+        plans?: Record<string, Array<{ id: string; title: string; emoji?: string; completed?: boolean; notebookTaskId?: string }>>
+      }
+      const notebook = (data.notebook ?? data.inbox ?? []).map(task => ({ id: task.id, title: task.title, emoji: task.emoji ?? '', pinned: Boolean(task.pinned) }))
+      const plans = Object.fromEntries(Object.entries(data.plans ?? {}).map(([key, tasks]) => [key, tasks.map(task => ({ id: task.id, title: task.title, emoji: task.emoji ?? '', completed: Boolean(task.completed), ...(task.notebookTaskId ? { notebookTaskId: task.notebookTaskId } : {}) }))]))
+      return { notebook, plans }
+    }
+  } catch { /* Start fresh if local browser storage is unavailable. */ }
+  return starterStore()
+}
+
+const navItems: { id: View; label: string }[] = [
+  { id: 'today', label: 'Today' }, { id: 'tomorrow', label: 'Tomorrow' }, { id: 'notebook', label: 'All tasks' }, { id: 'routines', label: 'Pinned' }, { id: 'history', label: 'History' },
+]
+
+function App() {
+  const [view, setView] = useState<View>('today')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [store, setStore] = useState<Store>(readStore)
+  const [composerTarget, setComposerTarget] = useState<ComposerTarget | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [newTask, setNewTask] = useState('')
+  const [newEmoji, setNewEmoji] = useState('🌱')
+  const [pinOnSave, setPinOnSave] = useState(false)
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [showColorPicker, setShowColorPicker] = useState(false)
+  const [showNotebookPicker, setShowNotebookPicker] = useState(false)
+  const [showCompleted, setShowCompleted] = useState(true)
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
+  const [accent, setAccent] = useState(() => { try { return localStorage.getItem(THEME_KEY) ?? palettes[7].color } catch { return palettes[7].color } })
+  const [favoritePalettes, setFavoritePalettes] = useState<Palette[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FAVORITE_PALETTES_KEY) ?? '[]') as Palette[]
+      return Array.isArray(saved) ? saved.filter(item => typeof item?.name === 'string' && /^#[0-9a-f]{6}$/i.test(item.color)) : []
+    } catch { return [] }
+  })
+  const [favoriteColorName, setFavoriteColorName] = useState('')
+  const [pageEmojis, setPageEmojis] = useState<Record<EmojiPage, string>>(() => {
+    try { return { ...defaultPageEmojis, ...JSON.parse(localStorage.getItem(PAGE_EMOJI_KEY) ?? '{}') } }
+    catch { return defaultPageEmojis }
+  })
+  const [emojiPickerFor, setEmojiPickerFor] = useState<EmojiPage | null>(null)
+  const [checkShape, setCheckShape] = useState<CheckShape>(() => {
+    try {
+      const saved = localStorage.getItem(SHAPE_KEY)
+      return saved === 'square' || saved === 'rounded' || saved === 'diamond' ? saved : 'circle'
+    } catch { return 'circle' }
+  })
+  const [toast, setToast] = useState('')
+  const [historyDate, setHistoryDate] = useState<string | null>(null)
+  const [today, setToday] = useState(() => new Date())
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMobileMenuOpen(false) }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', closeOnEscape)
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', closeOnEscape) }
+  }, [mobileMenuOpen])
+
+  const todayKey = dateKey(today)
+  const tomorrow = addDays(today, 1)
+  const tomorrowKey = dateKey(tomorrow)
+  const activeKey = view === 'tomorrow' ? tomorrowKey : todayKey
+  const planTasks = store.plans[activeKey] ?? []
+  const openPlanTasks = planTasks.filter(task => !task.completed)
+  const completedPlanTasks = planTasks.filter(task => task.completed)
+  const completed = planTasks.filter(task => task.completed).length
+  const historyItems = useMemo(() => Object.keys(store.plans).filter(key => key < todayKey || (key === todayKey && store.plans[key].some(task => task.completed))).sort((a, b) => b.localeCompare(a)), [store.plans, todayKey])
+  const selectedHistoryKey = historyDate ?? historyItems[0]
+  const selectedHistoryTasks = selectedHistoryKey ? store.plans[selectedHistoryKey] ?? [] : []
+  const pinnedTasks = store.notebook.filter(task => task.pinned)
+  const tomorrowTasks = store.plans[tomorrowKey] ?? []
+  const unplannedNotebook = store.notebook.filter(template => !template.pinned && !tomorrowTasks.some(task => task.notebookTaskId === template.id))
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)) }, [store])
+  useEffect(() => { localStorage.setItem(THEME_KEY, accent) }, [accent])
+  useEffect(() => { localStorage.setItem(FAVORITE_PALETTES_KEY, JSON.stringify(favoritePalettes)) }, [favoritePalettes])
+  useEffect(() => { localStorage.setItem(PAGE_EMOJI_KEY, JSON.stringify(pageEmojis)) }, [pageEmojis])
+  useEffect(() => { localStorage.setItem(SHAPE_KEY, checkShape) }, [checkShape])
+  useEffect(() => {
+    const now = new Date()
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    const timeout = window.setTimeout(() => setToday(new Date()), nextMidnight.getTime() - now.getTime() + 50)
+    return () => window.clearTimeout(timeout)
+  }, [todayKey])
+  useEffect(() => {
+    setStore(current => {
+      let changed = false
+      const plans = { ...current.plans }
+      for (const key of [todayKey, tomorrowKey]) {
+        const items = plans[key] ?? []
+        const alreadyPlanned = new Set(items.map(task => task.notebookTaskId).filter(Boolean))
+        const additions = current.notebook.filter(task => task.pinned && !alreadyPlanned.has(task.id)).map(task => ({ id: crypto.randomUUID(), title: task.title, emoji: task.emoji, completed: false, notebookTaskId: task.id }))
+        if (additions.length) { plans[key] = [...items, ...additions]; changed = true }
+      }
+      return changed ? { ...current, plans } : current
+    })
+  }, [todayKey, tomorrowKey, store.notebook])
+  useEffect(() => { if (!toast) return; const timeout = window.setTimeout(() => setToast(''), 2600); return () => window.clearTimeout(timeout) }, [toast])
+
+  function updatePlan(key: string, update: (items: PlanTask[]) => PlanTask[]) {
+    setStore(current => ({ ...current, plans: { ...current.plans, [key]: update(current.plans[key] ?? []) } }))
+  }
+  function openComposer(target: ComposerTarget, task?: NotebookTask | PlanTask) {
+    setComposerTarget(target)
+    setEditingId(task?.id ?? null)
+    setNewTask(task?.title ?? '')
+    setNewEmoji(task?.emoji ?? '🌱')
+    setPinOnSave(target === 'notebook' && 'pinned' in (task ?? {}) ? Boolean((task as NotebookTask).pinned) : false)
+    setShowEmojiPicker(false)
+  }
+  function closeComposer() {
+    setComposerTarget(null)
+    setEditingId(null)
+    setNewTask('')
+    setNewEmoji('🌱')
+    setPinOnSave(false)
+    setShowEmojiPicker(false)
+  }
+  function saveTask(event: FormEvent) {
+    event.preventDefault()
+    const title = newTask.trim()
+    if (!title || !composerTarget) return
+    if (composerTarget === 'notebook') {
+      if (editingId) {
+        const id = editingId
+        setStore(current => ({
+          ...current,
+          notebook: current.notebook.map(task => task.id === id ? { ...task, title, emoji: newEmoji, pinned: pinOnSave } : task),
+          plans: { ...current.plans, [tomorrowKey]: (current.plans[tomorrowKey] ?? []).map(task => task.notebookTaskId === id && !task.completed ? { ...task, title, emoji: newEmoji } : task) },
+        }))
+      } else {
+        const item = { id: crypto.randomUUID(), title, emoji: newEmoji, pinned: pinOnSave }
+        setStore(current => ({ ...current, notebook: [item, ...current.notebook] }))
+      }
+      setToast(editingId ? 'Notebook item updated' : pinOnSave ? 'Saved and pinned for tomorrow' : 'Saved to your notebook')
+    } else if (editingId) {
+      updatePlan(activeKey, items => items.map(task => task.id === editingId ? { ...task, title, emoji: newEmoji } : task))
+      setToast('Plan updated')
+    } else {
+      updatePlan(activeKey, items => [...items, { id: crypto.randomUUID(), title, emoji: newEmoji, completed: false }])
+      setToast(view === 'tomorrow' ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
+    }
+    closeComposer()
+  }
+  function addNotebookTask(template: NotebookTask, targetKey = tomorrowKey) {
+    const targetTasks = store.plans[targetKey] ?? []
+    if (targetTasks.some(task => task.notebookTaskId === template.id)) { setToast('Already in this plan'); return }
+    const newPlanTask: PlanTask = { id: crypto.randomUUID(), title: template.title, emoji: template.emoji, completed: false, ...(template.pinned ? { notebookTaskId: template.id } : {}) }
+    setStore(current => ({
+      ...current,
+      notebook: template.pinned ? current.notebook : current.notebook.filter(task => task.id !== template.id),
+      plans: { ...current.plans, [targetKey]: [...(current.plans[targetKey] ?? []), newPlanTask] },
+    }))
+    const targetName = targetKey === todayKey ? 'today' : 'tomorrow'
+    setToast(template.pinned ? `Routine added to ${targetName}’s plan` : `Moved to ${targetName}’s plan`)
+  }
+  function togglePinned(task: NotebookTask) {
+    const nextPinned = !task.pinned
+    setStore(current => ({ ...current, notebook: current.notebook.map(item => item.id === task.id ? { ...item, pinned: nextPinned } : item) }))
+    setToast(nextPinned ? 'Pinned for each new day' : 'Unpinned from future plans')
+  }
+  function togglePlanPin(task: PlanTask) {
+    const linkedTask = task.notebookTaskId ? store.notebook.find(item => item.id === task.notebookTaskId) : undefined
+    if (linkedTask?.pinned) { togglePinned(linkedTask); return }
+    const routine: NotebookTask = { ...(linkedTask ?? { id: crypto.randomUUID() }), title: task.title, emoji: task.emoji, pinned: true }
+    setStore(current => {
+      const notebook = current.notebook.some(item => item.id === routine.id)
+        ? current.notebook.map(item => item.id === routine.id ? routine : item)
+        : [routine, ...current.notebook]
+      const plans = { ...current.plans }
+      for (const key of [todayKey, tomorrowKey]) {
+        const items = [...(plans[key] ?? [])]
+        const linkedIndex = items.findIndex(item => item.notebookTaskId === routine.id)
+        if (linkedIndex >= 0) continue
+        const matchingIndex = items.findIndex(item => item.title.trim().toLowerCase() === task.title.trim().toLowerCase() && item.emoji === task.emoji)
+        if (matchingIndex >= 0) {
+          items[matchingIndex] = { ...items[matchingIndex], notebookTaskId: routine.id }
+        } else {
+          items.push({ ...task, id: crypto.randomUUID(), completed: false, notebookTaskId: routine.id })
+        }
+        plans[key] = items
+      }
+      return { ...current, notebook, plans }
+    })
+    setToast('Pinned for Today and every new day')
+  }
+  function removeNotebookTask(task: NotebookTask) {
+    setStore(current => ({
+      ...current,
+      notebook: current.notebook.filter(item => item.id !== task.id),
+      plans: { ...current.plans, [tomorrowKey]: (current.plans[tomorrowKey] ?? []).filter(item => item.notebookTaskId !== task.id) },
+    }))
+    setToast('Removed from your notebook')
+  }
+  function renameNotebookTask(taskId: string, title: string) {
+    setStore(current => ({ ...current, notebook: current.notebook.map(item => item.id === taskId ? { ...item, title } : item) }))
+  }
+  function reorderTask(sourceId: string, targetId: string, key: string) {
+    updatePlan(key, items => {
+      const sourceIndex = items.findIndex(task => task.id === sourceId)
+      const targetIndex = items.findIndex(task => task.id === targetId)
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return items
+      const next = [...items]
+      const [moved] = next.splice(sourceIndex, 1)
+      next.splice(targetIndex, 0, moved)
+      return next
+    })
+  }
+  function reorderNotebook(sourceId: string, targetId: string) {
+    setStore(current => {
+      const source = current.notebook.find(task => task.id === sourceId)
+      const target = current.notebook.find(task => task.id === targetId)
+      if (!source || !target || source.pinned !== target.pinned || sourceId === targetId) return current
+      const next = [...current.notebook]
+      const sourceIndex = next.findIndex(task => task.id === sourceId)
+      const targetIndex = next.findIndex(task => task.id === targetId)
+      const [moved] = next.splice(sourceIndex, 1)
+      next.splice(targetIndex, 0, moved)
+      return { ...current, notebook: next }
+    })
+  }
+  function quickAdd(title: string) {
+    const text = title.trim()
+    if (!text) return
+    if (view === 'notebook' || view === 'routines') {
+      setStore(current => ({ ...current, notebook: [{ id: crypto.randomUUID(), title: text, emoji: '', pinned: view === 'routines' }, ...current.notebook] }))
+      setToast(view === 'routines' ? 'Added to pinned routines' : 'Saved to your list')
+    } else {
+      updatePlan(activeKey, items => [...items, { id: crypto.randomUUID(), title: text, emoji: '', completed: false }])
+      setToast(view === 'tomorrow' ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
+    }
+  }
+  function saveFavoriteColor() {
+    const name = favoriteColorName.trim()
+    if (!name) return
+    if (favoritePalettes.some(palette => palette.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      setToast('A favorite color already uses that name')
+      return
+    }
+    setFavoritePalettes(current => [...current, { name, color: accent }])
+    setFavoriteColorName('')
+    setToast(`${name} added to your color palette`)
+  }
+  function addHistoryTaskToAllTasks(task: PlanTask, historyKey: string) {
+    const alreadyInAllTasks = store.notebook.some(item => item.title.trim().toLocaleLowerCase() === task.title.trim().toLocaleLowerCase())
+    const notebookTask: NotebookTask = { id: crypto.randomUUID(), title: task.title, emoji: task.emoji, pinned: false }
+    setStore(current => {
+      const plans = { ...current.plans }
+      const remaining = (plans[historyKey] ?? []).filter(item => item.id !== task.id)
+      if (remaining.length) plans[historyKey] = remaining
+      else delete plans[historyKey]
+      return { ...current, notebook: alreadyInAllTasks ? current.notebook : [notebookTask, ...current.notebook], plans }
+    })
+    setToast(alreadyInAllTasks ? 'Moved to All tasks' : 'Added to All tasks')
+  }
+
+  const pageTitle = view === 'today' ? 'Today’s plan' : view === 'tomorrow' ? 'Tomorrow’s plan' : view === 'notebook' ? 'All tasks' : view === 'routines' ? 'Pinned' : 'History'
+  const emojiPage: EmojiPage = view
+  const subtitle = view === 'today' ? 'You made this plan yesterday.' : view === 'tomorrow' ? 'Choose what matters, then let yourself rest.' : view === 'notebook' ? 'Tasks waiting for a place in your day.' : view === 'routines' ? 'Small routines that come with you into each new day.' : 'Completed tasks and plans from previous days.'
+  const shellStyle = { '--accent': accent, '--check-radius': checkShape === 'circle' ? '50%' : checkShape === 'square' ? '1px' : checkShape === 'rounded' ? '5px' : '2px' } as CSSProperties
+
+  return <div className="app-shell" style={shellStyle} data-check-shape={checkShape}>
+    <header className="topbar">
+      <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen} aria-controls="main-navigation" onClick={() => setMobileMenuOpen(open => !open)}><span /><span /><span /></button>
+      <a className="brand" href="#today" aria-label="Day Ahead" onClick={event => { event.preventDefault(); setView('today') }}><span className="brand-lockup" aria-hidden="true"><img className="brand-sun-layer" src="/day-ahead-sun.png" alt="" /><span className="brand-cutout-word"><span className="brand-letter brand-d">D</span><span className="brand-letter brand-a1">a</span><span className="brand-letter brand-y">y</span><span className="brand-word-gap" /><span className="brand-letter brand-a2">A</span><span className="brand-letter brand-h">h</span><span className="brand-letter brand-e">e</span><span className="brand-letter brand-a3">a</span><span className="brand-letter brand-d2">d</span></span></span></a>
+      <nav className={'main-nav ' + (mobileMenuOpen ? 'mobile-menu-open' : '')} id="main-navigation" aria-label="Main navigation">
+        <div className="mobile-drawer-heading"><span>MENU</span><button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}>×</button></div>
+        <div className="topbar-tools">
+        <div className="color-control">
+          <button className="color-button" aria-expanded={showColorPicker} aria-label="Personalize colors and checkboxes" onClick={() => setShowColorPicker(open => !open)}><span className="color-button-dot" style={{ background: accent }} />Personalize</button>
+          {showColorPicker && <div className="color-popover preference-popover" role="dialog" aria-label="Personalize your planner">
+            <div className="color-popover-heading"><div><span className="note-kicker">MAKE IT FEEL LIKE YOU</span><h2>Personalize</h2></div><button className="modal-close" aria-label="Close personalization" onClick={() => setShowColorPicker(false)}>×</button></div>
+            <p className="color-help">Choose a color palette or pick your own.</p>
+            <div className="palette-grid">{[...palettes, ...favoritePalettes].map(palette => <button key={`${palette.name}-${palette.color}`} className={'palette-option ' + (accent.toLowerCase() === palette.color.toLowerCase() ? 'selected' : '')} onClick={() => setAccent(palette.color)} aria-label={palette.name} aria-pressed={accent.toLowerCase() === palette.color.toLowerCase()}><span style={{ background: palette.color }} /><small>{palette.name}</small></button>)}</div>
+            <label className="custom-color"><span>Pick any color</span><input type="color" value={accent} onChange={event => setAccent(event.target.value)} aria-label="Choose any custom color" /></label>
+            <form className="save-color-favorite" onSubmit={event => { event.preventDefault(); saveFavoriteColor() }}><input type="text" value={favoriteColorName} onChange={event => setFavoriteColorName(event.target.value)} placeholder="Name this color" aria-label="Name your favorite color" maxLength={24} /><button type="submit" disabled={!favoriteColorName.trim()}>Add to favorites <span>＋</span></button></form>
+            <div className="shape-options"><span>Checkmark shape</span><div>{([['circle', 'Circle'], ['square', 'Square'], ['rounded', 'Rounded'], ['diamond', 'Diamond']] as const).map(([shape, label]) => <button key={shape} className={checkShape === shape ? 'selected' : ''} onClick={() => setCheckShape(shape)} aria-pressed={checkShape === shape}><i className={'shape-' + shape} />{label}</button>)}</div></div>
+          </div>}
+        </div>
+        <div className="date-pill"><span>☼</span>{prettyDate(today, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+        </div>
+        <div className="nav-links">{navItems.map(item => <button key={item.id} className={'nav-item ' + (view === item.id ? 'active' : '')} onClick={() => { setView(item.id); setHistoryDate(null); setShowNotebookPicker(false); setShowCompleted(true); setMobileMenuOpen(false) }}><span className="nav-emoji" aria-hidden="true">{pageEmojis[item.id]}</span><span>{item.label}</span>{item.id === 'notebook' && unplannedNotebook.length > 0 && <span className="nav-count">{unplannedNotebook.length}</span>}{item.id === 'routines' && pinnedTasks.length > 0 && <span className="nav-count">{pinnedTasks.length}</span>}</button>)}</div>
+      </nav>
+    </header>
+    {mobileMenuOpen && <button className="mobile-menu-backdrop" type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
+
+    <main className="page-content">
+      <section className="page-heading">
+        <div className="page-title-group">{emojiPage && <div className="page-emoji-control"><button className="page-emoji-trigger" aria-label="Choose a page emoji" title="Choose a page emoji" aria-expanded={emojiPickerFor === emojiPage} onClick={() => setEmojiPickerFor(current => current === emojiPage ? null : emojiPage)}>{pageEmojis[emojiPage]}</button>{emojiPickerFor === emojiPage && <div className="emoji-popover"><Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker onEmojiClick={data => { setPageEmojis(current => ({ ...current, [emojiPage]: data.emoji })); setEmojiPickerFor(null) }} width={300} height={360} previewConfig={{ showPreview: false }} /></Suspense></div>}</div>}<div><h1>{pageTitle}</h1><p>{subtitle}</p></div></div>
+      </section>
+
+      {view === 'history' ? <section className="history-layout">
+        <div className="history-list"><div className="section-title-row"><h2>Saved plans</h2><span>{historyItems.length}</span></div>
+          {historyItems.length ? historyItems.map(key => {
+            const day = new Date(key + 'T12:00:00')
+            const dayTasks = store.plans[key] ?? []
+            const done = dayTasks.filter(task => task.completed).length
+            return <button className={'history-day ' + (selectedHistoryKey === key ? 'selected' : '')} key={key} onClick={() => { setHistoryDate(key); setShowCompleted(true) }}><span className="history-day-date"><strong>{prettyDate(day, { weekday: 'short' })}</strong><small>{prettyDate(day, { month: 'short', day: 'numeric' })}</small></span><span className="history-bar"><i style={{ width: (dayTasks.length ? done / dayTasks.length * 100 : 0) + '%' }} /></span><span className="history-ratio">{done}/{dayTasks.length}</span></button>
+          }) : <div className="empty-inline">Plans from previous days will show up here.</div>}
+        </div>
+        <div className="history-detail"><div className="section-title-row"><h2>{selectedHistoryKey ? prettyDate(new Date(selectedHistoryKey + 'T12:00:00'), { weekday: 'long', month: 'long', day: 'numeric' }) : 'A day to begin again'}</h2></div>
+          {selectedHistoryTasks.length ? <>
+            {selectedHistoryTasks.some(task => !task.completed) && <div className="task-list">{selectedHistoryTasks.filter(task => !task.completed).map(task => <TaskRow key={task.id} task={task} history onRestore={() => selectedHistoryKey && addHistoryTaskToAllTasks(task, selectedHistoryKey)} />)}</div>}
+            {selectedHistoryTasks.some(task => task.completed) && <CompletedGroup tasks={selectedHistoryTasks.filter(task => task.completed)} open={showCompleted} onToggle={() => setShowCompleted(value => !value)} renderTask={task => <TaskRow key={task.id} task={task} history onRestore={() => selectedHistoryKey && addHistoryTaskToAllTasks(task, selectedHistoryKey)} />} />}
+          </> : <EmptyState title="Nothing to look back on yet" body="Your daily plans will be saved here." />}
+        </div>
+      </section> : view === 'routines' ? <>
+        <section className="list-section routine-section"><div className="section-title-row"><div><h2>Daily routines</h2></div><span className="task-total">{pinnedTasks.length}</span></div>
+          {pinnedTasks.length ? <div className="task-list">{pinnedTasks.map(task => <NotebookRow key={task.id} task={task} onAdd={() => addNotebookTask(task)} onTogglePin={() => togglePinned(task)} onEdit={() => openComposer('notebook', task)} onRename={title => renameNotebookTask(task.id, title)} onDelete={() => removeNotebookTask(task)} alreadyPlanned={Boolean(tomorrowTasks.some(item => item.notebookTaskId === task.id))} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={sourceId => reorderNotebook(sourceId, task.id)} />)}</div> : <div className="empty-inline">Pin a task from All tasks to make it part of each new day.</div>}
+          <QuickAdd onSubmit={quickAdd} />
+        </section>
+      </> : view === 'notebook' ? <>
+        <section className="list-section">
+          <div className="section-title-row"><div><h2>Unplanned tasks</h2></div><span className="task-total">{unplannedNotebook.length}</span></div>
+            {unplannedNotebook.length ? <div className="task-list">{unplannedNotebook.map(task => <NotebookRow key={task.id} task={task} onAdd={() => addNotebookTask(task)} onTogglePin={() => togglePinned(task)} onEdit={() => openComposer('notebook', task)} onRename={title => renameNotebookTask(task.id, title)} onDelete={() => removeNotebookTask(task)} alreadyPlanned={false} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={sourceId => reorderNotebook(sourceId, task.id)} />)}</div> : <div className="empty-inline">No tasks waiting to be planned.</div>}
+            <QuickAdd onSubmit={quickAdd} />
+        </section>
+      </> : <>
+        <section className="list-section plan-section">
+          <div className="section-title-row"><div><span className="section-hint">{prettyDate(view === 'tomorrow' ? tomorrow : today)} <span className="muted-separator">·</span> {planTasks.length} {planTasks.length === 1 ? 'item' : 'items'}</span></div><span className="simple-progress">{completed}/{planTasks.length} done</span></div>
+          {openPlanTasks.length > 0 && <div className="task-list">{openPlanTasks.map(task => <TaskRow key={task.id} task={task} isPinned={Boolean(task.notebookTaskId && store.notebook.some(item => item.id === task.notebookTaskId && item.pinned))} onTogglePin={() => togglePlanPin(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={sourceId => reorderTask(sourceId, task.id, activeKey)} onToggle={() => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} onDelete={() => updatePlan(activeKey, items => items.filter(item => item.id !== task.id))} onRename={title => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, title } : item))} onEdit={() => openComposer('plan', task)} />)}</div>}
+          {openPlanTasks.length === 0 && completedPlanTasks.length === 0 && <EmptyState title="Nothing planned yet" body={view === 'today' ? 'Your plan will show up here.' : 'Choose a task below or add a new one.'} />}
+          <QuickAdd onSubmit={quickAdd} />
+          <div className="choose-notebook">
+            <button className="choose-notebook-button" onClick={() => setShowNotebookPicker(open => !open)}><span>{showNotebookPicker ? '−' : '+'}</span>{showNotebookPicker ? 'Close task list' : 'Choose a task from your list'}</button>
+            {showNotebookPicker && <div className="notebook-picker">{unplannedNotebook.length ? unplannedNotebook.map(task => <div className="picker-row" key={task.id}><span className="task-emoji">{task.emoji || '✦'}</span><span>{task.title}</span><button className="plan-button" onClick={() => addNotebookTask(task, activeKey)}>Add to plan <span>+</span></button></div>) : <p className="picker-empty">No unplanned tasks. Add one in To plan.</p>}</div>}
+          </div>
+          {completedPlanTasks.length > 0 && <CompletedGroup tasks={completedPlanTasks} open={showCompleted} onToggle={() => setShowCompleted(value => !value)} renderTask={task => <TaskRow key={task.id} task={task} isPinned={Boolean(task.notebookTaskId && store.notebook.some(item => item.id === task.notebookTaskId && item.pinned))} onTogglePin={() => togglePlanPin(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={sourceId => reorderTask(sourceId, task.id, activeKey)} onToggle={() => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} onDelete={() => updatePlan(activeKey, items => items.filter(item => item.id !== task.id))} onRename={title => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, title } : item))} onEdit={() => openComposer('plan', task)} />} />}
+        </section>
+      </>}
+    </main>
+
+    {composerTarget && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeComposer() }}><form className="task-modal" onSubmit={saveTask}>
+      <div className="modal-heading"><div><span className="note-kicker">{composerTarget === 'notebook' ? 'SAVE IT FOR WHEN IT FITS' : view === 'tomorrow' ? 'MAKE TOMORROW YOURS' : 'ADD TO TODAY'}</span><h2>{editingId ? 'Edit this item' : composerTarget === 'notebook' ? 'Add to your notebook' : 'Add to your plan'}</h2></div><button type="button" className="modal-close" onClick={closeComposer}>×</button></div>
+      <label className="input-label" htmlFor="task-title">What would you like to remember?</label>
+      <div className="emoji-title-row"><div className="emoji-control"><button type="button" className="emoji-trigger" aria-label="Choose an emoji" onClick={() => setShowEmojiPicker(open => !open)}>{newEmoji || '＋'}</button>{showEmojiPicker && <div className="emoji-popover"><Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker onEmojiClick={data => { setNewEmoji(data.emoji); setShowEmojiPicker(false) }} width={300} height={360} previewConfig={{ showPreview: false }} /></Suspense></div>}</div><input autoFocus id="task-title" className="task-input" value={newTask} onChange={event => setNewTask(event.target.value)} placeholder="Something small or something important…" maxLength={120} /></div>
+      {composerTarget === 'notebook' && <label className="pin-on-save"><input type="checkbox" checked={pinOnSave} onChange={event => setPinOnSave(event.target.checked)} /><span>📌 Pin as a daily routine</span><small>It will be added to each new tomorrow plan.</small></label>}
+      <div className="modal-actions"><button type="button" className="cancel-button" onClick={closeComposer}>Maybe later</button><button type="submit" className="add-button" disabled={!newTask.trim()}>{editingId ? 'Save changes' : composerTarget === 'notebook' ? 'Save to notebook' : 'Add to plan'} <span>↗</span></button></div>
+    </form></div>}
+    {toast && <div className="toast"><span>✓</span>{toast}</div>}
+  </div>
+}
+
+function EditableTaskTitle({ title, onRename }: { title: string; onRename?: (title: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(title)
+  useEffect(() => setDraft(title), [title])
+  function save() {
+    const value = draft.trim()
+    if (value && value !== title) onRename?.(value)
+    else setDraft(title)
+    setEditing(false)
+  }
+  if (!onRename) return <span className="task-title">{title}</span>
+  return editing
+    ? <input className="task-title inline-task-input" aria-label="Edit task name" autoFocus value={draft} maxLength={120} onChange={event => setDraft(event.target.value)} onBlur={save} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { setDraft(title); setEditing(false) } }} />
+    : <button type="button" className="task-title task-title-editable" aria-label={`Edit ${title}`} title="Click to edit" onClick={() => setEditing(true)}>{title}</button>
+}
+function TaskRow({ task, onToggle, onTogglePin, isPinned = false, onDelete, onEdit, onRename, history, onRestore, onReorder, onDragStart, onDragEnd, dragging }: { task: PlanTask; onToggle?: () => void; onTogglePin?: () => void; isPinned?: boolean; onDelete?: () => void; onEdit?: () => void; onRename?: (title: string) => void; history?: boolean; onRestore?: () => void; onReorder?: (sourceId: string) => void; onDragStart?: () => void; onDragEnd?: () => void; dragging?: boolean }) {
+  return <div className={'task-row ' + (task.completed ? 'is-complete ' : '') + (dragging ? 'is-dragging ' : '') + (onTogglePin && !history ? 'has-pin' : '')} draggable={!history && Boolean(onReorder)} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', task.id); onDragStart?.() }} onDragOver={event => { if (onReorder) { event.preventDefault(); event.dataTransfer.dropEffect = 'move' } }} onDrop={event => { event.preventDefault(); const sourceId = event.dataTransfer.getData('text/plain'); if (sourceId) onReorder?.(sourceId) }} onDragEnd={onDragEnd}>
+    {!history && <span className="drag-handle" title="Drag to reorder" aria-hidden="true">⠿</span>}
+    <button className={'check-button ' + (task.completed ? 'checked' : '')} aria-label={task.completed ? 'Mark as not done' : 'Mark as done'} onClick={onToggle} disabled={history}>{task.completed && <span>✓</span>}</button>
+    {task.emoji && !history && <button className="task-emoji-edit" aria-label="Change task emoji" title="Change emoji" onClick={onEdit}>{task.emoji}</button>}
+    <EditableTaskTitle title={task.title} onRename={history ? undefined : onRename} />
+    {history ? <>{task.completed && <span className="history-status status-done">Done</span>}{!task.completed && <button className="restore-button" onClick={onRestore}>Add to All tasks <span>+</span></button>}</> : <div className="row-tools">{onTogglePin && <button className={'pin-task-button ' + (isPinned ? 'is-pinned' : '')} aria-label={isPinned ? 'Unpin daily routine' : 'Pin for every day'} title={isPinned ? 'Unpin daily routine' : 'Pin for every day'} onClick={onTogglePin}>📌</button>}<button className="delete-task-button" aria-label={'Remove ' + task.title} title="Delete task" onClick={onDelete}>×</button></div>}
+  </div>
+}
+function NotebookRow({ task, onAdd, onTogglePin, onEdit, onRename, onDelete, alreadyPlanned, onReorder, onDragStart, onDragEnd, dragging }: { task: NotebookTask; onAdd: () => void; onTogglePin: () => void; onEdit: () => void; onRename: (title: string) => void; onDelete: () => void; alreadyPlanned: boolean; onReorder: (sourceId: string) => void; onDragStart: () => void; onDragEnd: () => void; dragging: boolean }) {
+  return <div className={'task-row notebook-row ' + (dragging ? 'is-dragging' : '')} draggable onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', task.id); onDragStart() }} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move' }} onDrop={event => { event.preventDefault(); const sourceId = event.dataTransfer.getData('text/plain'); if (sourceId) onReorder(sourceId) }} onDragEnd={onDragEnd}>
+    <span className="drag-handle" title="Drag to reorder" aria-hidden="true">⠿</span>
+    <button className={'check-button ' + (alreadyPlanned ? 'checked' : '')} disabled={alreadyPlanned} onClick={onAdd} aria-label={alreadyPlanned ? 'Already planned for tomorrow' : 'Add to tomorrow’s plan'}>{alreadyPlanned && <span>✓</span>}</button>
+    {task.emoji && <button className="task-emoji-edit" aria-label="Change task emoji" title="Change emoji" onClick={onEdit}>{task.emoji}</button>}
+    <EditableTaskTitle title={task.title} onRename={onRename} />
+    <div className="notebook-actions"><button className={'pin-button ' + (task.pinned ? 'is-pinned' : '')} aria-label={task.pinned ? 'Unpin daily routine' : 'Pin for every day'} title={task.pinned ? 'Unpin daily routine' : 'Pin for every day'} onClick={onTogglePin}>📌</button><div className="row-tools"><button className="delete-task-button" aria-label={'Delete ' + task.title} title="Delete task" onClick={onDelete}>×</button></div></div>
+  </div>
+}
+function CompletedGroup({ tasks, open, onToggle, renderTask }: { tasks: PlanTask[]; open: boolean; onToggle: () => void; renderTask: (task: PlanTask) => ReactNode }) {
+  return <div className="completed-group"><button className="completed-toggle" aria-expanded={open} onClick={onToggle}><span className={'completed-chevron ' + (open ? 'open' : '')}>›</span><span>{tasks.length} completed {tasks.length === 1 ? 'item' : 'items'}</span></button>{open && <div className="task-list completed-list">{tasks.map(renderTask)}</div>}</div>
+}
+function EmptyState({ title, body, onAdd }: { title: string; body: string; onAdd?: () => void }) {
+  return <div className="empty-state"><span className="empty-symbol">✳</span><strong>{title}</strong><p>{body}</p>{onAdd && <button className="quiet-button" onClick={onAdd}>Add an item <span>↗</span></button>}</div>
+}
+function QuickAdd({ onSubmit }: { onSubmit: (value: string) => void }) {
+  const [value, setValue] = useState('')
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!value.trim()) return
+    onSubmit(value)
+    setValue('')
+  }
+  return <form className="quick-add" onSubmit={submit} aria-label="Add a task"><span className="drag-handle" aria-hidden="true">⠿</span><span className="quick-add-checkbox" aria-hidden="true" /><input value={value} onChange={event => setValue(event.target.value)} placeholder=" " aria-label="New task" maxLength={120} /><button className="visually-hidden" type="submit">Add task</button></form>
+}
+export default App
+
