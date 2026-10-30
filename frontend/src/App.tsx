@@ -376,7 +376,7 @@ function App() {
         </div>
         <div className="date-pill"><span>☼</span>{prettyDate(today, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
         </div>
-        <div className="nav-links">{navItems.map(item => <button key={item.id} className={'nav-item ' + (view === item.id ? 'active' : '')} onClick={() => { setAuthMode(null); setView(item.id); setHistoryDate(null); setShowNotebookPicker(false); setShowCompleted(true); setMobileMenuOpen(false) }}><span className="nav-emoji" aria-hidden="true">{pageEmojis[item.id]}</span><span>{item.label}</span>{item.id === 'notebook' && unplannedNotebook.length > 0 && <span className="nav-count">{unplannedNotebook.length}</span>}{item.id === 'routines' && pinnedTasks.length > 0 && <span className="nav-count">{pinnedTasks.length}</span>}</button>)}</div>
+        <div className="nav-links">{navItems.map(item => <button key={item.id} className={'nav-item ' + (view === item.id ? 'active' : '')} onClick={() => { setAuthMode(null); setView(item.id); setHistoryDate(null); setShowNotebookPicker(false); setShowCompleted(true); setMobileMenuOpen(false) }}><span className="nav-emoji" aria-hidden="true">{pageEmojis[item.id]}</span><span>{item.label}</span>{(item.id === 'today' || item.id === 'tomorrow') && <span className="nav-count">{(store.plans[item.id === 'today' ? todayKey : tomorrowKey] ?? []).filter(task => !task.completed).length}</span>}{item.id === 'notebook' && unplannedNotebook.length > 0 && <span className="nav-count">{unplannedNotebook.length}</span>}{item.id === 'routines' && pinnedTasks.length > 0 && <span className="nav-count">{pinnedTasks.length}</span>}</button>)}</div>
         <button type="button" className="sign-in-button mobile-drawer-sign-in" onClick={() => { setAuthMode('login'); setMobileMenuOpen(false); setShowColorPicker(false); setEmojiPickerFor(null) }}><span aria-hidden="true">👋</span> Sign in</button>
         <button type="button" className="help-button mobile-drawer-help" aria-haspopup="dialog" onClick={() => { setShowHelp(true); setShowColorPicker(false); setEmojiPickerFor(null); setMobileMenuOpen(false) }}><span aria-hidden="true">💡</span> About &amp; help</button>
       </nav>
@@ -430,12 +430,12 @@ function App() {
       </>}
     </main>}
           {showColorPicker && <PersonalizeDialog onClose={() => setShowColorPicker(false)}>
-            <DefaultEmojiSetting emoji={defaultTaskEmoji} onChange={setDefaultTaskEmoji} />
             <p className="color-help">Choose a color or save your own.</p>
             <div className="palette-grid">{[...palettes.filter(palette => !hiddenPaletteNames.includes(palette.name)), ...favoritePalettes].map(palette => <div className="palette-row" key={`${palette.name}-${palette.color}`}><button type="button" className={'palette-option ' + (accent.toLowerCase() === palette.color.toLowerCase() ? 'selected' : '')} onClick={() => setAccent(palette.color)} aria-label={palette.name} aria-pressed={accent.toLowerCase() === palette.color.toLowerCase()}><span style={{ background: palette.color }} /><small>{palette.name}</small></button><button type="button" className="remove-palette" aria-label={`Remove color ${palette.name}`} onClick={() => { if (palettes.includes(palette)) setHiddenPaletteNames(names => [...names, palette.name]); else setFavoritePalettes(items => items.filter(item => item !== palette)) }}>×</button></div>)}</div>
             <label className="custom-color"><span>Pick any color</span><input type="color" value={accent} onChange={event => setAccent(event.target.value)} aria-label="Choose any custom color" /></label>
             <form className="save-color-favorite" onSubmit={event => { event.preventDefault(); saveFavoriteColor() }}><input type="text" value={favoriteColorName} onChange={event => setFavoriteColorName(event.target.value)} placeholder="Name this color" aria-label="Name your favorite color" maxLength={24} /><button type="submit" disabled={!favoriteColorName.trim()}>Add to favorites <span>＋</span></button></form>
             <div className="shape-options"><span>Checkmark shape</span><div>{([['circle', 'Circle'], ['square', 'Square'], ['rounded', 'Rounded'], ['diamond', 'Diamond']] as const).map(([shape, label]) => <button key={shape} className={checkShape === shape ? 'selected' : ''} onClick={() => setCheckShape(shape)} aria-pressed={checkShape === shape}><i className={'shape-' + shape} />{label}</button>)}</div></div>
+            <DefaultEmojiSetting emoji={defaultTaskEmoji} onChange={setDefaultTaskEmoji} />
           </PersonalizeDialog>}
     {showHelp && <HelpDialog onClose={() => setShowHelp(false)} />}
 
@@ -497,7 +497,7 @@ function PersonalizeDialog({ onClose, children }: { onClose: () => void; childre
   useEffect(() => { dialog.current?.showModal() }, [])
   return <dialog ref={dialog} className="personalize-dialog" aria-labelledby="personalize-title" onClose={onClose} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
     <div className="personalize-content">
-      <div className="personalize-heading"><h2 id="personalize-title">Personalize</h2><button type="button" className="modal-close" aria-label="Close personalization" autoFocus onClick={() => dialog.current?.close()}>×</button></div>
+      <div className="personalize-heading"><div><span className="personalize-kicker">MAKE IT FEEL LIKE YOU</span><h2 id="personalize-title">Personalize</h2></div><button type="button" className="modal-close" aria-label="Close personalization" autoFocus onClick={() => dialog.current?.close()}>×</button></div>
       <div className="personalize-body">{children}</div>
     </div>
   </dialog>

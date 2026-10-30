@@ -803,3 +803,15 @@ html, body, #root { width: 100%; height: 100%; min-width: 0; overflow: hidden; }
   .personalize-body .shape-options > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .personalize-body .shape-options button { flex-direction: column; gap: 10px; min-height: 66px; }
 }
+
+.personalize-kicker { display: none; }
+@media (min-width: 761px) {
+  .personalize-dialog { position: fixed; inset: 76px 28px auto auto; margin: 0; width: 560px; max-height: calc(100dvh - 92px); border: 0; border-radius: 28px; box-shadow: 0 18px 48px #29372e20; }
+  .personalize-dialog::backdrop { background: transparent; backdrop-filter: none; }
+  .personalize-content { padding: 32px; max-height: calc(100dvh - 92px); }
+  .personalize-heading { align-items: flex-start; }
+  .personalize-kicker { display: block; margin: 0 0 14px; color: var(--accent); font-size: var(--planner-copy-size); font-weight: 700; letter-spacing: 2px; }
+  .personalize-body .palette-grid { gap: 18px 8px; padding-block: 8px 18px; }
+  .personalize-body .palette-option > span { width: 38px; height: 38px; flex-basis: 38px; }
+  .personalize-body .shape-options button { min-height: 76px; }
+}
