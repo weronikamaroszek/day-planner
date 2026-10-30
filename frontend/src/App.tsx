@@ -104,7 +104,9 @@ function App() {
   const [composerTarget, setComposerTarget] = useState<ComposerTarget | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [newTask, setNewTask] = useState('')
-  const [newEmoji, setNewEmoji] = useState('🌱')
+  const [defaultTaskEmoji, setDefaultTaskEmoji] = useState(() => { try { return localStorage.getItem('day-ahead-default-task-emoji') || '🌱' } catch { return '🌱' } })
+  useEffect(() => { localStorage.setItem('day-ahead-default-task-emoji', defaultTaskEmoji) }, [defaultTaskEmoji])
+  const [newEmoji, setNewEmoji] = useState(defaultTaskEmoji)
   const [pinOnSave, setPinOnSave] = useState(false)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [showColorPicker, setShowColorPicker] = useState(false)
@@ -201,7 +203,7 @@ function App() {
     setComposerTarget(target)
     setEditingId(task?.id ?? null)
     setNewTask(task?.title ?? '')
-    setNewEmoji(task?.emoji ?? '🌱')
+    setNewEmoji(task?.emoji ?? defaultTaskEmoji)
     setPinOnSave(target === 'notebook' && 'pinned' in (task ?? {}) ? Boolean((task as NotebookTask).pinned) : false)
     setShowEmojiPicker(false)
   }
@@ -209,7 +211,7 @@ function App() {
     setComposerTarget(null)
     setEditingId(null)
     setNewTask('')
-    setNewEmoji('🌱')
+    setNewEmoji(defaultTaskEmoji)
     setPinOnSave(false)
     setShowEmojiPicker(false)
   }
@@ -321,10 +323,10 @@ function App() {
     const text = title.trim()
     if (!text) return
     if (view === 'notebook' || view === 'routines') {
-      setStore(current => ({ ...current, notebook: [{ id: createTaskId(), title: text, emoji: '', pinned: view === 'routines' }, ...current.notebook] }))
+      setStore(current => ({ ...current, notebook: [{ id: createTaskId(), title: text, emoji: defaultTaskEmoji, pinned: view === 'routines' }, ...current.notebook] }))
       setToast(view === 'routines' ? 'Added to pinned routines' : 'Saved to your list')
     } else {
-      updatePlan(activeKey, items => [...items, { id: createTaskId(), title: text, emoji: '', completed: false }])
+      updatePlan(activeKey, items => [...items, { id: createTaskId(), title: text, emoji: defaultTaskEmoji, completed: false }])
       setToast(view === 'tomorrow' ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
     }
   }
@@ -428,6 +430,7 @@ function App() {
       </>}
     </main>}
           {showColorPicker && <PersonalizeDialog onClose={() => setShowColorPicker(false)}>
+            <DefaultEmojiSetting emoji={defaultTaskEmoji} onChange={setDefaultTaskEmoji} />
             <p className="color-help">Choose a color or save your own.</p>
             <div className="palette-grid">{[...palettes.filter(palette => !hiddenPaletteNames.includes(palette.name)), ...favoritePalettes].map(palette => <div className="palette-row" key={`${palette.name}-${palette.color}`}><button type="button" className={'palette-option ' + (accent.toLowerCase() === palette.color.toLowerCase() ? 'selected' : '')} onClick={() => setAccent(palette.color)} aria-label={palette.name} aria-pressed={accent.toLowerCase() === palette.color.toLowerCase()}><span style={{ background: palette.color }} /><small>{palette.name}</small></button><button type="button" className="remove-palette" aria-label={`Remove color ${palette.name}`} onClick={() => { if (palettes.includes(palette)) setHiddenPaletteNames(names => [...names, palette.name]); else setFavoritePalettes(items => items.filter(item => item !== palette)) }}>×</button></div>)}</div>
             <label className="custom-color"><span>Pick any color</span><input type="color" value={accent} onChange={event => setAccent(event.target.value)} aria-label="Choose any custom color" /></label>
@@ -477,6 +480,18 @@ function BrandMark() {
   return <span className="brand-lockup" aria-hidden="true"><img className="brand-sun-layer" src="/day-ahead-sun.png" alt="" /><span className="brand-cutout-word"><span className="brand-letter brand-d">D</span><span className="brand-letter brand-a1">a</span><span className="brand-letter brand-y">y</span><span className="brand-word-gap" /><span className="brand-letter brand-a2">A</span><span className="brand-letter brand-h">h</span><span className="brand-letter brand-e">e</span><span className="brand-letter brand-a3">a</span><span className="brand-letter brand-d2">d</span></span></span>
 }
 
+function DefaultEmojiSetting({ emoji, onChange }: { emoji: string; onChange: (emoji: string) => void }) {
+  const [open, setOpen] = useState(false)
+  return <section className="default-emoji-setting">
+    <button type="button" className="default-emoji-button" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>Default task emoji</span><span className="default-emoji-preview" aria-hidden="true">{emoji}</span></button>
+    <p>Used for new tasks. You can change each task’s emoji later.</p>
+    {open && <div className="default-emoji-picker" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false) } }}>
+      <div className="emoji-picker-heading"><span>Choose an emoji</span><button type="button" className="emoji-picker-close" aria-label="Close default emoji picker" onClick={() => setOpen(false)}>×</button></div>
+      <Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker skinTonesDisabled onEmojiClick={data => { onChange(data.emoji); setOpen(false) }} width="100%" height={340} autoFocusSearch={false} previewConfig={{ showPreview: false }} /></Suspense>
+    </div>}
+  </section>
+}
+
 function PersonalizeDialog({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { dialog.current?.showModal() }, [])
@@ -504,7 +519,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
             ['🌇', 'Tomorrow', 'Start each day with a plan ready. Plan tomorrow tonight. It becomes Today at midnight.'],
             ['📋', 'All tasks', 'Save tasks for later. Choose them when planning Today or Tomorrow.'],
             ['📌', 'Pins', 'Tap a pin to repeat a task every day.'],
-            ['😊', 'Emojis', 'Tap a page or task emoji to change it.'],
+            ['😊', 'Emojis', 'Tap an emoji to change it. Set a default for new tasks in Personalize.'],
             ['🎨', 'Personalize', 'Choose a color and checkbox shape. Name your own color and tap Add to favorites to keep it.'],
             ['✏️', 'Edit tasks', 'Tap the text to edit. Use × to delete.'],
             ['↕️', 'Move tasks', 'Drag the dots to change the order.'],
