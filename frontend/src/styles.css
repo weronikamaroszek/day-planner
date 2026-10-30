@@ -822,3 +822,21 @@ html, body, #root { width: 100%; height: 100%; min-width: 0; overflow: hidden; }
   .personalize-body .default-emoji-setting { margin: 8px 0 0; padding: 8px 0 0; border-bottom: 0; border-top: 1px solid var(--accent-line); }
   .personalize-body .default-emoji-setting p { display: none; }
 }
+
+@media (min-width: 761px) {
+  .personalize-dialog { width: 400px; border-radius: 20px; }
+  .personalize-content { padding: 18px; }
+  .personalize-heading { padding-bottom: 8px; }
+  .personalize-kicker { margin-bottom: 4px; letter-spacing: 1px; }
+  .personalize-body .color-help { margin-bottom: 4px; }
+  .personalize-body .palette-grid { gap: 4px; padding-bottom: 4px; }
+  .personalize-body .palette-option { gap: 5px; padding-block: 2px; }
+  .personalize-body .palette-option > span { width: 28px; height: 28px; flex-basis: 28px; }
+  .personalize-body .custom-color input { width: 38px; height: 34px; flex-basis: 38px; }
+  .personalize-body .save-color-favorite { gap: 4px; margin-top: 6px; }
+  .personalize-body .save-color-favorite input { height: 36px; padding-inline: 6px; }
+  .personalize-body .save-color-favorite button { min-height: 36px; padding-inline: 6px; }
+  .personalize-body .shape-options { gap: 4px; }
+  .personalize-body .shape-options button { min-height: 48px; gap: 6px; }
+  .personalize-body .default-emoji-button { min-height: 40px; }
+}
