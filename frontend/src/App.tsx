@@ -430,12 +430,12 @@ function App() {
       </>}
     </main>}
           {showColorPicker && <PersonalizeDialog onClose={() => setShowColorPicker(false)}>
+            <DefaultEmojiSetting emoji={defaultTaskEmoji} onChange={setDefaultTaskEmoji} />
             <p className="color-help">Choose a color or save your own.</p>
             <div className="palette-grid">{[...palettes.filter(palette => !hiddenPaletteNames.includes(palette.name)), ...favoritePalettes].map(palette => <div className="palette-row" key={`${palette.name}-${palette.color}`}><button type="button" className={'palette-option ' + (accent.toLowerCase() === palette.color.toLowerCase() ? 'selected' : '')} onClick={() => setAccent(palette.color)} aria-label={palette.name} aria-pressed={accent.toLowerCase() === palette.color.toLowerCase()}><span style={{ background: palette.color }} /><small>{palette.name}</small></button><button type="button" className="remove-palette" aria-label={`Remove color ${palette.name}`} onClick={() => { if (palettes.includes(palette)) setHiddenPaletteNames(names => [...names, palette.name]); else setFavoritePalettes(items => items.filter(item => item !== palette)) }}>×</button></div>)}</div>
             <label className="custom-color"><span>Pick any color</span><input type="color" value={accent} onChange={event => setAccent(event.target.value)} aria-label="Choose any custom color" /></label>
             <form className="save-color-favorite" onSubmit={event => { event.preventDefault(); saveFavoriteColor() }}><input type="text" value={favoriteColorName} onChange={event => setFavoriteColorName(event.target.value)} placeholder="Name this color" aria-label="Name your favorite color" maxLength={24} /><button type="submit" disabled={!favoriteColorName.trim()}>Add to favorites <span>＋</span></button></form>
             <div className="shape-options"><span>Checkmark shape</span><div>{([['circle', 'Circle'], ['square', 'Square'], ['rounded', 'Rounded'], ['diamond', 'Diamond']] as const).map(([shape, label]) => <button key={shape} className={checkShape === shape ? 'selected' : ''} onClick={() => setCheckShape(shape)} aria-pressed={checkShape === shape}><i className={'shape-' + shape} />{label}</button>)}</div></div>
-            <DefaultEmojiSetting emoji={defaultTaskEmoji} onChange={setDefaultTaskEmoji} />
           </PersonalizeDialog>}
     {showHelp && <HelpDialog onClose={() => setShowHelp(false)} />}
 
@@ -484,7 +484,6 @@ function DefaultEmojiSetting({ emoji, onChange }: { emoji: string; onChange: (em
   const [open, setOpen] = useState(false)
   return <section className="default-emoji-setting">
     <button type="button" className="default-emoji-button" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>Default task emoji</span><span className="default-emoji-preview" aria-hidden="true">{emoji}</span></button>
-    <p>Used for new tasks. You can change each task’s emoji later.</p>
     {open && <div className="default-emoji-picker" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false) } }}>
       <div className="emoji-picker-heading"><span>Choose an emoji</span><button type="button" className="emoji-picker-close" aria-label="Close default emoji picker" onClick={() => setOpen(false)}>×</button></div>
       <Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker skinTonesDisabled onEmojiClick={data => { onChange(data.emoji); setOpen(false) }} width="100%" height={340} autoFocusSearch={false} previewConfig={{ showPreview: false }} /></Suspense>
@@ -519,7 +518,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
             ['🌇', 'Tomorrow', 'Start each day with a plan ready. Plan tomorrow tonight. It becomes Today at midnight.'],
             ['📋', 'All tasks', 'Save tasks for later. Choose them when planning Today or Tomorrow.'],
             ['📌', 'Pins', 'Tap a pin to repeat a task every day.'],
-            ['😊', 'Emojis', 'Tap an emoji to change it. Set a default for new tasks in Personalize.'],
+            ['😊', 'Emojis', 'Choose a default emoji in Personalize for new tasks. You can change each task’s emoji later. Tap a page emoji to change it too.'],
             ['🎨', 'Personalize', 'Choose a color and checkbox shape. Name your own color and tap Add to favorites to keep it.'],
             ['✏️', 'Edit tasks', 'Tap the text to edit. Use × to delete.'],
             ['↕️', 'Move tasks', 'Drag the dots to change the order.'],
