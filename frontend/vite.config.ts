@@ -7,5 +7,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    allowedHosts: ['vero.tail666f39.ts.net'],
+    proxy: { '/api': 'http://127.0.0.1:8080' },
   },
 })

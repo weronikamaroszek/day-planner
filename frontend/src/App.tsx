@@ -1,5 +1,10 @@
+import { syncTaskEmoji, resolveTaskEmoji } from './taskEmoji.js'
+import { AnchoredEmojiPopover } from './AnchoredEmojiPopover'
+import { guestStorage, type PlannerStorage } from './plannerStorage.js'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { AuthScreen, type AuthMode } from './AuthScreen'
+import { ProfileDialog, csrfHeaders, type Profile } from './ProfileDialog'
+import { addDays, dateKey } from './dates.js'
 
 const EmojiPicker = lazy(() => import('emoji-picker-react'))
 
@@ -23,8 +28,6 @@ const palettes: Palette[] = [
   { name: 'Lavender', color: '#998ab6' },
 ]
 
-const dateKey = (date: Date) => date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
-const addDays = (date: Date, amount: number) => { const copy = new Date(date); copy.setDate(copy.getDate() + amount); return copy }
 const prettyDate = (date: Date, options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }) => new Intl.DateTimeFormat('en-US', options).format(date)
 
 function createTaskId(): string {
@@ -37,48 +40,15 @@ function createTaskId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 type EmojiPage = 'today' | 'tomorrow' | 'notebook' | 'routines' | 'history'
-const defaultPageEmojis: Record<EmojiPage, string> = { today: '🌅', tomorrow: '🌇', notebook: '📋', routines: '📌', history: '🗓️' }
+const defaultPageEmojis: Record<EmojiPage, string> = { today: '🌅', tomorrow: '🌇', notebook: '📋', routines: '📍', history: '🗓️' }
 
 function starterStore(): Store {
-  const now = new Date()
-  const tomorrow = dateKey(addDays(now, 1))
-  const today = dateKey(now)
-  const yesterday = dateKey(addDays(now, -1))
-  const notebook: NotebookTask[] = [
-    { id: 'n-wake', title: 'Wake up at 5:30 AM', emoji: '🌅', pinned: true },
-    { id: 'n-water', title: 'Have a glass of water', emoji: '💧', pinned: true },
-    { id: 'n-read', title: 'Read for a little while', emoji: '📖', pinned: false },
-    { id: 'n-dentist', title: 'Book a dentist appointment', emoji: '🦷', pinned: false },
-    { id: 'n-parcel', title: 'Pick up a parcel', emoji: '📦', pinned: false },
-    { id: 'n-library', title: 'Return library books', emoji: '📚', pinned: false },
-    { id: 'n-meals', title: 'Plan a few easy meals for the week', emoji: '🥗', pinned: false },
-  ]
-  const routine = (id: string, title: string, emoji: string, notebookTaskId: string): PlanTask => ({ id, title, emoji, notebookTaskId, completed: false })
-  return {
-    notebook,
-    plans: {
-      [today]: [
-        routine('today-wake', notebook[0].title, notebook[0].emoji, notebook[0].id),
-        routine('today-water', notebook[1].title, notebook[1].emoji, notebook[1].id),
-        { id: 'today-focus', title: 'Choose one thing to move forward', emoji: '🌱', completed: true },
-        { id: 'today-walk', title: 'Step outside for a little fresh air', emoji: '🚶', completed: false },
-      ],
-      [tomorrow]: [
-        routine('tomorrow-wake', notebook[0].title, notebook[0].emoji, notebook[0].id),
-        routine('tomorrow-water', notebook[1].title, notebook[1].emoji, notebook[1].id),
-        { id: 'tomorrow-focus', title: 'Make a little room for focused work', emoji: '🧠', completed: false },
-      ],
-      [yesterday]: [
-        { id: 'yesterday-1', title: 'Clear the kitchen counter', emoji: '🧺', completed: true },
-        { id: 'yesterday-2', title: 'Read for a little while', emoji: '📖', completed: false },
-      ],
-    },
-  }
+  return { notebook: [], plans: {} }
 }
 
-function readStore(): Store {
+function readStore(storage: PlannerStorage): Store {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
+    const saved = storage.getItem(STORAGE_KEY)
     if (saved) {
       const data = JSON.parse(saved) as {
         notebook?: Array<{ id: string; title: string; emoji?: string; pinned?: boolean }>
@@ -97,44 +67,97 @@ const navItems: { id: View; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'tomorrow', label: 'Tomorrow' }, { id: 'notebook', label: 'All tasks' }, { id: 'routines', label: 'Pinned' }, { id: 'history', label: 'History' },
 ]
 
-function App() {
+function App({ storage = guestStorage, onSessionChanged, beforeSignOut }: { storage?: PlannerStorage; onSessionChanged?: () => void; beforeSignOut?: () => Promise<boolean> }) {
+  const guestStorage = storage
   const [view, setView] = useState<View>('today')
+  const [mobileTextSize, setMobileTextSize] = useState<'small' | 'medium' | 'large'>(() => {
+    try {
+      const saved = storage.getItem('day-ahead-mobile-text-size')
+      return saved === 'small' || saved === 'medium' ? saved : 'large'
+    } catch { return 'large' }
+  })
+  useEffect(() => { storage.setItem('day-ahead-mobile-text-size', mobileTextSize) }, [storage, mobileTextSize])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [store, setStore] = useState<Store>(readStore)
+  const [store, setStore] = useState<Store>(() => readStore(storage))
   const [composerTarget, setComposerTarget] = useState<ComposerTarget | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [newTask, setNewTask] = useState('')
-  const [defaultTaskEmoji, setDefaultTaskEmoji] = useState(() => { try { return localStorage.getItem('day-ahead-default-task-emoji') || '🌱' } catch { return '🌱' } })
-  useEffect(() => { localStorage.setItem('day-ahead-default-task-emoji', defaultTaskEmoji) }, [defaultTaskEmoji])
+  const [defaultTaskEmoji, setDefaultTaskEmoji] = useState(() => { try { return guestStorage.getItem('day-ahead-default-task-emoji') || '🌱' } catch { return '🌱' } })
+  useEffect(() => { guestStorage.setItem('day-ahead-default-task-emoji', defaultTaskEmoji) }, [defaultTaskEmoji])
   const [newEmoji, setNewEmoji] = useState(defaultTaskEmoji)
   const [pinOnSave, setPinOnSave] = useState(false)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [accountMenu, setAccountMenu] = useState(false)
+  useEffect(() => {
+    if (!accountMenu) return
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Element) || !target.closest('.desktop-account-control, .mobile-drawer-sign-in, .mobile-account-menu')) {
+        setAccountMenu(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountMenu(false)
+    }
+    document.addEventListener('pointerdown', closeOutside, true)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside, true)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [accountMenu])
+  const [showProfile, setShowProfile] = useState(false)
+  const [accountError, setAccountError] = useState('')
+  async function refreshProfile() {
+    try {
+      const response = await fetch('/api/profile', { credentials: 'same-origin' })
+      if (response.ok) setProfile(await response.json() as Profile)
+      else setProfile(null)
+    } catch { setProfile(null) }
+  }
+  useEffect(() => { void refreshProfile() }, [])
+  async function signOut() {
+    try {
+      if (beforeSignOut && !await beforeSignOut()) { setAccountError('Your changes are not saved yet. Please resolve the save error before signing out.'); return }
+      const response = await fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: await csrfHeaders() })
+      if (!response.ok) throw new Error('logout failed')
+      setProfile(null); setAccountMenu(false); setMobileMenuOpen(false); setAccountError('')
+      onSessionChanged?.()
+    } catch { setAccountError('Could not sign out. Please try again.') }
+  }
+  function openAccount(fromMobile = false) {
+    if (!fromMobile || !profile) setMobileMenuOpen(false)
+    setShowColorPicker(false); setEmojiPickerFor(null)
+    if (profile) setAccountMenu(open => !open)
+    else setAuthMode('login')
+  }
   const [showNotebookPicker, setShowNotebookPicker] = useState(false)
   const [showCompleted, setShowCompleted] = useState(true)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
-  const [accent, setAccent] = useState(() => { try { return localStorage.getItem(THEME_KEY) ?? palettes[2].color } catch { return palettes[2].color } })
+  const [accent, setAccent] = useState(() => { try { return guestStorage.getItem(THEME_KEY) ?? palettes[2].color } catch { return palettes[2].color } })
   const [favoritePalettes, setFavoritePalettes] = useState<Palette[]>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(FAVORITE_PALETTES_KEY) ?? '[]') as Palette[]
+      const saved = JSON.parse(guestStorage.getItem(FAVORITE_PALETTES_KEY) ?? '[]') as Palette[]
       return Array.isArray(saved) ? saved.filter(item => typeof item?.name === 'string' && /^#[0-9a-f]{6}$/i.test(item.color)) : []
     } catch { return [] }
   })
   const [hiddenPaletteNames, setHiddenPaletteNames] = useState<string[]>(() => {
-    try { const saved: unknown = JSON.parse(localStorage.getItem('day-ahead-hidden-palettes') ?? '[]'); return Array.isArray(saved) ? saved.filter((name): name is string => typeof name === 'string') : [] } catch { return [] }
+    try { const saved: unknown = JSON.parse(guestStorage.getItem('day-ahead-hidden-palettes') ?? '[]'); return Array.isArray(saved) ? saved.filter((name): name is string => typeof name === 'string') : [] } catch { return [] }
   })
-  useEffect(() => { localStorage.setItem('day-ahead-hidden-palettes', JSON.stringify(hiddenPaletteNames)) }, [hiddenPaletteNames])
+  useEffect(() => { guestStorage.setItem('day-ahead-hidden-palettes', JSON.stringify(hiddenPaletteNames)) }, [hiddenPaletteNames])
   const [favoriteColorName, setFavoriteColorName] = useState('')
   const [pageEmojis, setPageEmojis] = useState<Record<EmojiPage, string>>(() => {
-    try { return { ...defaultPageEmojis, ...JSON.parse(localStorage.getItem(PAGE_EMOJI_KEY) ?? '{}') } }
+    try { return { ...defaultPageEmojis, ...JSON.parse(guestStorage.getItem(PAGE_EMOJI_KEY) ?? '{}') } }
     catch { return defaultPageEmojis }
   })
   const [emojiPickerFor, setEmojiPickerFor] = useState<EmojiPage | null>(null)
   const [checkShape, setCheckShape] = useState<CheckShape>(() => {
     try {
-      const saved = localStorage.getItem(SHAPE_KEY)
+      const saved = guestStorage.getItem(SHAPE_KEY)
       return saved === 'square' || saved === 'rounded' || saved === 'diamond' ? saved : 'circle'
     } catch { return 'circle' }
   })
@@ -170,16 +193,19 @@ function App() {
   const tomorrowTasks = store.plans[tomorrowKey] ?? []
   const unplannedNotebook = store.notebook.filter(template => !template.pinned && !tomorrowTasks.some(task => task.notebookTaskId === template.id))
 
-  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)) }, [store])
-  useEffect(() => { localStorage.setItem(THEME_KEY, accent) }, [accent])
-  useEffect(() => { localStorage.setItem(FAVORITE_PALETTES_KEY, JSON.stringify(favoritePalettes)) }, [favoritePalettes])
-  useEffect(() => { localStorage.setItem(PAGE_EMOJI_KEY, JSON.stringify(pageEmojis)) }, [pageEmojis])
-  useEffect(() => { localStorage.setItem(SHAPE_KEY, checkShape) }, [checkShape])
+  useEffect(() => { guestStorage.setItem(STORAGE_KEY, JSON.stringify(store)) }, [store])
+  useEffect(() => { guestStorage.setItem(THEME_KEY, accent) }, [accent])
+  useEffect(() => { guestStorage.setItem(FAVORITE_PALETTES_KEY, JSON.stringify(favoritePalettes)) }, [favoritePalettes])
+  useEffect(() => { guestStorage.setItem(PAGE_EMOJI_KEY, JSON.stringify(pageEmojis)) }, [pageEmojis])
+  useEffect(() => { guestStorage.setItem(SHAPE_KEY, checkShape) }, [checkShape])
   useEffect(() => {
     const now = new Date()
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
     const timeout = window.setTimeout(() => setToday(new Date()), nextMidnight.getTime() - now.getTime() + 50)
-    return () => window.clearTimeout(timeout)
+    const refreshDate = () => { if (document.visibilityState === 'visible') setToday(new Date()) }
+    document.addEventListener('visibilitychange', refreshDate)
+    window.addEventListener('focus', refreshDate)
+    return () => { window.clearTimeout(timeout); document.removeEventListener('visibilitychange', refreshDate); window.removeEventListener('focus', refreshDate) }
   }, [todayKey])
   useEffect(() => {
     setStore(current => {
@@ -203,7 +229,7 @@ function App() {
     setComposerTarget(target)
     setEditingId(task?.id ?? null)
     setNewTask(task?.title ?? '')
-    setNewEmoji(task?.emoji ?? defaultTaskEmoji)
+    setNewEmoji(task?.emoji ?? '')
     setPinOnSave(target === 'notebook' && 'pinned' in (task ?? {}) ? Boolean((task as NotebookTask).pinned) : false)
     setShowEmojiPicker(false)
   }
@@ -211,7 +237,7 @@ function App() {
     setComposerTarget(null)
     setEditingId(null)
     setNewTask('')
-    setNewEmoji(defaultTaskEmoji)
+    setNewEmoji('')
     setPinOnSave(false)
     setShowEmojiPicker(false)
   }
@@ -227,13 +253,19 @@ function App() {
           notebook: current.notebook.map(task => task.id === id ? { ...task, title, emoji: newEmoji, pinned: pinOnSave } : task),
           plans: { ...current.plans, [tomorrowKey]: (current.plans[tomorrowKey] ?? []).map(task => task.notebookTaskId === id && !task.completed ? { ...task, title, emoji: newEmoji } : task) },
         }))
+        setStore(current => syncTaskEmoji(current, id, newEmoji, todayKey))
       } else {
         const item = { id: createTaskId(), title, emoji: newEmoji, pinned: pinOnSave }
         setStore(current => ({ ...current, notebook: [item, ...current.notebook] }))
       }
       setToast(editingId ? 'Notebook item updated' : pinOnSave ? 'Saved and pinned for tomorrow' : 'Saved to your notebook')
     } else if (editingId) {
-      updatePlan(activeKey, items => items.map(task => task.id === editingId ? { ...task, title, emoji: newEmoji } : task))
+      setStore(current => {
+        const items = current.plans[activeKey] ?? []
+        const editedTask = items.find(task => task.id === editingId)
+        const updated = { ...current, plans: { ...current.plans, [activeKey]: items.map(task => task.id === editingId ? { ...task, title, emoji: newEmoji } : task) } }
+        return syncTaskEmoji(updated, editedTask?.notebookTaskId, newEmoji, todayKey)
+      })
       setToast('Plan updated')
     } else {
       updatePlan(activeKey, items => [...items, { id: createTaskId(), title, emoji: newEmoji, completed: false }])
@@ -323,10 +355,10 @@ function App() {
     const text = title.trim()
     if (!text) return
     if (view === 'notebook' || view === 'routines') {
-      setStore(current => ({ ...current, notebook: [{ id: createTaskId(), title: text, emoji: defaultTaskEmoji, pinned: view === 'routines' }, ...current.notebook] }))
+      setStore(current => ({ ...current, notebook: [{ id: createTaskId(), title: text, emoji: '', pinned: view === 'routines' }, ...current.notebook] }))
       setToast(view === 'routines' ? 'Added to pinned routines' : 'Saved to your list')
     } else {
-      updatePlan(activeKey, items => [...items, { id: createTaskId(), title: text, emoji: defaultTaskEmoji, completed: false }])
+      updatePlan(activeKey, items => [...items, { id: createTaskId(), title: text, emoji: '', completed: false }])
       setToast(view === 'tomorrow' ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
     }
   }
@@ -356,12 +388,12 @@ function App() {
 
   const pageTitle = view === 'today' ? 'Today’s plan' : view === 'tomorrow' ? 'Tomorrow’s plan' : view === 'notebook' ? 'All tasks' : view === 'routines' ? 'Pinned' : 'History'
   const emojiPage: EmojiPage = view
-  const subtitle = view === 'today' ? 'You made this plan yesterday.' : view === 'tomorrow' ? 'Choose what matters, then let yourself rest.' : view === 'notebook' ? 'Keep tasks here until you know when to do them.' : view === 'routines' ? 'Small routines that come with you into each new day.' : 'Completed tasks and plans from previous days.'
+  const subtitle = view === 'today' ? 'You made this plan yesterday.' : view === 'tomorrow' ? 'Start each day with a plan.' : view === 'notebook' ? 'Capture it now. Find time for it later.' : view === 'routines' ? 'Habits that stay with you.' : 'Completed tasks and plans from previous days.'
   const channels = [1, 3, 5].map(start => parseInt(accent.slice(start, start + 2), 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
   const accentInk = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722 > 0.179 ? '#17211c' : '#ffffff'
   const shellStyle = { '--accent': accent, '--accent-ink': accentInk, '--check-radius': checkShape === 'circle' ? '50%' : checkShape === 'square' ? '1px' : checkShape === 'rounded' ? '5px' : '2px' } as CSSProperties
 
-  return <div className={'app-shell' + (authMode ? ' showing-auth' : '')} style={shellStyle} data-check-shape={checkShape}>
+  return <div className={'app-shell' + (authMode ? ' showing-auth' : '')} style={shellStyle} data-check-shape={checkShape} data-mobile-text-size={mobileTextSize}>
     <header className="topbar">
       <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen} aria-controls="main-navigation" onClick={() => setMobileMenuOpen(open => !open)}><span /><span /><span /></button>
       <a className="brand" href="#today" aria-label="Day Ahead" onClick={event => { event.preventDefault(); setAuthMode(null); setView('today') }}><BrandMark /></a>
@@ -369,7 +401,10 @@ function App() {
         <div className="mobile-drawer-heading"><div className="drawer-date"><span aria-hidden="true">☼</span>{prettyDate(today, { weekday: 'short', month: 'short', day: 'numeric' })}</div><button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}>×</button></div>
         <div className="topbar-tools">
         <button type="button" className="help-button" aria-haspopup="dialog" onClick={() => { setShowHelp(true); setShowColorPicker(false); setEmojiPickerFor(null); setMobileMenuOpen(false) }}><span aria-hidden="true">💡</span> About &amp; help</button>
-        <button type="button" className="sign-in-button" onClick={() => { setAuthMode('login'); setMobileMenuOpen(false); setShowColorPicker(false); setEmojiPickerFor(null) }}><span aria-hidden="true">👋</span> Sign in</button>
+        <div className="desktop-account-control">
+          <button type="button" className="sign-in-button" aria-expanded={profile ? accountMenu : undefined} onClick={() => openAccount()}><span aria-hidden="true">{profile?.avatar ?? '👋'}</span> {profile ? `Hello${profile.name ? ', ' + profile.name : '!'} ▾` : 'Sign in'}</button>
+          {accountMenu && profile && <div className="account-menu desktop-account-menu" role="group" aria-label="Account"><button type="button" onClick={() => { setAccountMenu(false); setShowProfile(true) }}>Profile</button><button type="button" onClick={() => void signOut()}>Sign out</button>{accountError && <p role="alert">{accountError}</p>}</div>}
+        </div>
         <div className="color-control">
           <button className="color-button" aria-expanded={showColorPicker} aria-label="Personalize colors and checkboxes" onClick={() => { setMobileMenuOpen(false); setShowColorPicker(true) }}><span className="color-button-dot" style={{ background: accent }} />Personalize</button>
 
@@ -377,15 +412,17 @@ function App() {
         <div className="date-pill"><span>☼</span>{prettyDate(today, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
         </div>
         <div className="nav-links">{navItems.map(item => <button key={item.id} className={'nav-item ' + (view === item.id ? 'active' : '')} onClick={() => { setAuthMode(null); setView(item.id); setHistoryDate(null); setShowNotebookPicker(false); setShowCompleted(true); setMobileMenuOpen(false) }}><span className="nav-emoji" aria-hidden="true">{pageEmojis[item.id]}</span><span>{item.label}</span>{(item.id === 'today' || item.id === 'tomorrow') && <span className="nav-count">{(store.plans[item.id === 'today' ? todayKey : tomorrowKey] ?? []).filter(task => !task.completed).length}</span>}{item.id === 'notebook' && unplannedNotebook.length > 0 && <span className="nav-count">{unplannedNotebook.length}</span>}{item.id === 'routines' && pinnedTasks.length > 0 && <span className="nav-count">{pinnedTasks.length}</span>}</button>)}</div>
-        <button type="button" className="sign-in-button mobile-drawer-sign-in" onClick={() => { setAuthMode('login'); setMobileMenuOpen(false); setShowColorPicker(false); setEmojiPickerFor(null) }}><span aria-hidden="true">👋</span> Sign in</button>
+        <button type="button" className="sign-in-button mobile-drawer-sign-in" aria-expanded={profile ? accountMenu : undefined} onClick={() => openAccount(true)}><span aria-hidden="true">{profile?.avatar ?? '👋'}</span> {profile ? `Hello${profile.name ? ', ' + profile.name : '!'} ▾` : 'Sign in'}</button>
+        {accountMenu && profile && <div className="mobile-account-menu" role="group" aria-label="Account"><button type="button" onClick={() => { setAccountMenu(false); setMobileMenuOpen(false); setShowProfile(true) }}>Profile</button><button type="button" onClick={() => void signOut()}>Sign out</button>{accountError && <p role="alert">{accountError}</p>}</div>}
         <button type="button" className="help-button mobile-drawer-help" aria-haspopup="dialog" onClick={() => { setShowHelp(true); setShowColorPicker(false); setEmojiPickerFor(null); setMobileMenuOpen(false) }}><span aria-hidden="true">💡</span> About &amp; help</button>
       </nav>
     </header>
     {mobileMenuOpen && <button className="mobile-menu-backdrop" type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} />}
 
-    {authMode ? <AuthScreen key={authMode} mode={authMode} onModeChange={setAuthMode} onBack={() => setAuthMode(null)} /> : <main className="page-content">
+    {showProfile && profile && <ProfileDialog profile={profile} onClose={() => setShowProfile(false)} onSaved={setProfile} />}
+    {authMode ? <AuthScreen key={authMode} mode={authMode} onModeChange={setAuthMode} onBack={() => setAuthMode(null)} onSignedIn={() => { setAuthMode(null); setView('today'); onSessionChanged?.(); void refreshProfile() }} /> : <main className="page-content">
       <section className="page-heading">
-        <div className="page-title-group">{emojiPage && <div className="page-emoji-control"><button className="page-emoji-trigger" aria-label="Choose a page emoji" title="Choose a page emoji" aria-expanded={emojiPickerFor === emojiPage} onClick={() => setEmojiPickerFor(current => current === emojiPage ? null : emojiPage)}>{pageEmojis[emojiPage]}</button>{emojiPickerFor === emojiPage && <div className="emoji-popover" role="dialog" aria-label="Choose an emoji" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setEmojiPickerFor(null) } }}><div className="emoji-picker-heading"><span>Choose an emoji</span><button type="button" autoFocus className="emoji-picker-close" aria-label="Close emoji picker" onClick={() => setEmojiPickerFor(null)}>×</button></div><Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker skinTonesDisabled onEmojiClick={data => { setPageEmojis(current => ({ ...current, [emojiPage]: data.emoji })); setEmojiPickerFor(null) }} width="100%" height={360} autoFocusSearch={false} previewConfig={{ showPreview: false }} /></Suspense></div>}</div>}<div><h1>{pageTitle}</h1><p>{subtitle}</p></div></div>
+        <div className="page-title-group">{emojiPage && <div className="page-emoji-control"><button className="page-emoji-trigger" aria-label="Choose a page emoji" title="Choose a page emoji" aria-expanded={emojiPickerFor === emojiPage} onClick={() => setEmojiPickerFor(current => current === emojiPage ? null : emojiPage)}>{pageEmojis[emojiPage]}</button>{emojiPickerFor === emojiPage && <AnchoredEmojiPopover onClose={() => setEmojiPickerFor(null)}><div className="emoji-picker-heading"><span>Choose an emoji</span><button type="button" autoFocus className="emoji-picker-close" aria-label="Close emoji picker" onClick={() => setEmojiPickerFor(null)}>×</button></div><Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker skinTonesDisabled onEmojiClick={data => { setPageEmojis(current => ({ ...current, [emojiPage]: data.emoji })); setEmojiPickerFor(null) }} width="100%" height={360} autoFocusSearch={false} previewConfig={{ showPreview: false }} /></Suspense></AnchoredEmojiPopover>}</div>}<div><h1>{pageTitle}</h1><p>{subtitle}</p></div></div>
       </section>
 
       {view === 'history' ? <section className="history-layout">
@@ -393,15 +430,15 @@ function App() {
         <div className="history-detail"><div className="section-title-row"><h2>{selectedHistoryKey ? prettyDate(new Date(selectedHistoryKey + 'T12:00:00'), { weekday: 'long', month: 'long', day: 'numeric' }) : 'No saved plans this month'}</h2></div>
           <div className="task-scroll" role="region" aria-label="Past tasks" tabIndex={0}>
           {selectedHistoryTasks.length ? <>
-            {selectedHistoryTasks.some(task => !task.completed) && <div className="task-list">{selectedHistoryTasks.filter(task => !task.completed).map(task => <TaskRow key={task.id} task={task} history onRestore={() => selectedHistoryKey && addHistoryTaskToAllTasks(task, selectedHistoryKey)} />)}</div>}
-            {selectedHistoryTasks.some(task => task.completed) && <CompletedGroup tasks={selectedHistoryTasks.filter(task => task.completed)} open={showCompleted} onToggle={() => setShowCompleted(value => !value)} renderTask={task => <TaskRow key={task.id} task={task} history onRestore={() => selectedHistoryKey && addHistoryTaskToAllTasks(task, selectedHistoryKey)} />} />}
+            {selectedHistoryTasks.some(task => !task.completed) && <div className="task-list">{selectedHistoryTasks.filter(task => !task.completed).map(task => <TaskRow defaultEmoji={defaultTaskEmoji} key={task.id} task={task} history onRestore={() => selectedHistoryKey && addHistoryTaskToAllTasks(task, selectedHistoryKey)} />)}</div>}
+            {selectedHistoryTasks.some(task => task.completed) && <CompletedGroup tasks={selectedHistoryTasks.filter(task => task.completed)} open={showCompleted} onToggle={() => setShowCompleted(value => !value)} renderTask={task => <TaskRow defaultEmoji={defaultTaskEmoji} key={task.id} task={task} history onRestore={() => selectedHistoryKey && addHistoryTaskToAllTasks(task, selectedHistoryKey)} />} />}
           </> : <EmptyState title="No plan selected" body="Choose a highlighted day to see its tasks." />}
           </div>
         </div>
       </section> : view === 'routines' ? <>
         <section className="list-section routine-section"><div className="section-title-row"><div><h2>Daily routines</h2></div><span className="task-total">{pinnedTasks.length}</span></div>
           <div className="task-scroll" role="region" aria-label="Tasks" tabIndex={0}>
-          {pinnedTasks.length ? <div className="task-list">{pinnedTasks.map(task => <NotebookRow key={task.id} task={task} onAdd={() => addNotebookTask(task)} onTogglePin={() => togglePinned(task)} onEdit={() => openComposer('notebook', task)} onRename={title => renameNotebookTask(task.id, title)} onDelete={() => removeNotebookTask(task)} alreadyPlanned={Boolean(tomorrowTasks.some(item => item.notebookTaskId === task.id))} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderNotebook(sourceId, targetId)} />)}</div> : <div className="empty-inline">Pin a task from All tasks to make it part of each new day.</div>}
+          {pinnedTasks.length ? <div className="task-list">{pinnedTasks.map(task => <NotebookRow defaultEmoji={defaultTaskEmoji} key={task.id} task={task} onAdd={() => addNotebookTask(task)} onTogglePin={() => togglePinned(task)} onEdit={() => openComposer('notebook', task)} onRename={title => renameNotebookTask(task.id, title)} onDelete={() => removeNotebookTask(task)} alreadyPlanned={Boolean(tomorrowTasks.some(item => item.notebookTaskId === task.id))} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderNotebook(sourceId, targetId)} />)}</div> : <div className="empty-inline">Pin a task from All tasks to make it part of each new day.</div>}
           </div>
           <QuickAdd onSubmit={quickAdd} />
         </section>
@@ -409,7 +446,7 @@ function App() {
         <section className="list-section">
           <div className="section-title-row"><div><h2>Unplanned tasks</h2></div><span className="task-total">{unplannedNotebook.length}</span></div>
           <div className="task-scroll" role="region" aria-label="Tasks" tabIndex={0}>
-            {unplannedNotebook.length ? <div className="task-list">{unplannedNotebook.map(task => <NotebookRow key={task.id} task={task} onEdit={() => openComposer('notebook', task)} onRename={title => renameNotebookTask(task.id, title)} onDelete={() => removeNotebookTask(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderNotebook(sourceId, targetId)} />)}</div> : <div className="empty-inline">No tasks waiting to be planned.</div>}
+            {unplannedNotebook.length ? <div className="task-list">{unplannedNotebook.map(task => <NotebookRow defaultEmoji={defaultTaskEmoji} key={task.id} task={task} onEdit={() => openComposer('notebook', task)} onRename={title => renameNotebookTask(task.id, title)} onDelete={() => removeNotebookTask(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderNotebook(sourceId, targetId)} />)}</div> : <div className="empty-inline">No tasks waiting to be planned.</div>}
           </div>
           <QuickAdd onSubmit={quickAdd} showCheckbox={false} />
         </section>
@@ -417,14 +454,14 @@ function App() {
         <section className="list-section plan-section">
           <div className="section-title-row"><div><span className="section-hint">{prettyDate(view === 'tomorrow' ? tomorrow : today)} <span className="muted-separator">·</span> {planTasks.length} {planTasks.length === 1 ? 'item' : 'items'}</span></div><span className="simple-progress">{completed}/{planTasks.length} done</span></div>
           <div className="task-scroll" role="region" aria-label="Planned tasks" tabIndex={0}>
-          {openPlanTasks.length > 0 && <div className="task-list">{openPlanTasks.map(task => <TaskRow key={task.id} task={task} isPinned={Boolean(task.notebookTaskId && store.notebook.some(item => item.id === task.notebookTaskId && item.pinned))} onTogglePin={() => togglePlanPin(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderTask(sourceId, targetId, activeKey)} onToggle={() => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} onDelete={() => updatePlan(activeKey, items => items.filter(item => item.id !== task.id))} onRename={title => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, title } : item))} onEdit={() => openComposer('plan', task)} />)}</div>}
+          {openPlanTasks.length > 0 && <div className="task-list">{openPlanTasks.map(task => <TaskRow defaultEmoji={defaultTaskEmoji} key={task.id} task={task} isPinned={Boolean(task.notebookTaskId && store.notebook.some(item => item.id === task.notebookTaskId && item.pinned))} onTogglePin={() => togglePlanPin(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderTask(sourceId, targetId, activeKey)} onToggle={() => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} onDelete={() => updatePlan(activeKey, items => items.filter(item => item.id !== task.id))} onRename={title => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, title } : item))} onEdit={() => openComposer('plan', task)} />)}</div>}
           {openPlanTasks.length === 0 && completedPlanTasks.length === 0 && <EmptyState title="Nothing planned yet" body={view === 'today' ? 'Your plan will show up here.' : 'Choose a task below or add a new one.'} />}
           <QuickAdd onSubmit={quickAdd} />
-          {completedPlanTasks.length > 0 && <CompletedGroup tasks={completedPlanTasks} open={showCompleted} onToggle={() => setShowCompleted(value => !value)} renderTask={task => <TaskRow key={task.id} task={task} isPinned={Boolean(task.notebookTaskId && store.notebook.some(item => item.id === task.notebookTaskId && item.pinned))} onTogglePin={() => togglePlanPin(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderTask(sourceId, targetId, activeKey)} onToggle={() => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} onDelete={() => updatePlan(activeKey, items => items.filter(item => item.id !== task.id))} onRename={title => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, title } : item))} onEdit={() => openComposer('plan', task)} />} />}
+          {completedPlanTasks.length > 0 && <CompletedGroup tasks={completedPlanTasks} open={showCompleted} onToggle={() => setShowCompleted(value => !value)} renderTask={task => <TaskRow defaultEmoji={defaultTaskEmoji} key={task.id} task={task} isPinned={Boolean(task.notebookTaskId && store.notebook.some(item => item.id === task.notebookTaskId && item.pinned))} onTogglePin={() => togglePlanPin(task)} dragging={draggedTaskId === task.id} onDragStart={() => setDraggedTaskId(task.id)} onDragEnd={() => setDraggedTaskId(null)} onReorder={(sourceId, targetId = task.id) => reorderTask(sourceId, targetId, activeKey)} onToggle={() => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} onDelete={() => updatePlan(activeKey, items => items.filter(item => item.id !== task.id))} onRename={title => updatePlan(activeKey, items => items.map(item => item.id === task.id ? { ...item, title } : item))} onEdit={() => openComposer('plan', task)} />} />}
           </div>
           <div className="choose-notebook">
             <button className="choose-notebook-button" aria-expanded={showNotebookPicker} onClick={() => setShowNotebookPicker(open => !open)}><span aria-hidden="true">{showNotebookPicker ? '−' : '+'}</span><span className="choose-notebook-label">{showNotebookPicker ? 'Close' : 'Choose from'} <span aria-hidden="true">{pageEmojis.notebook}</span> All tasks</span></button>
-            {showNotebookPicker && <div className="notebook-picker">{unplannedNotebook.length ? unplannedNotebook.map(task => <div className="picker-row" key={task.id}><span className="task-emoji">{task.emoji || '✦'}</span><span>{task.title}</span><button className="plan-button" onClick={() => addNotebookTask(task, activeKey)}>Add to plan <span>+</span></button></div>) : <p className="picker-empty">No unplanned tasks. Add one in All tasks.</p>}</div>}
+            {showNotebookPicker && <div className="notebook-picker">{unplannedNotebook.length ? unplannedNotebook.map(task => <div className="picker-row" key={task.id}><span className="task-emoji">{resolveTaskEmoji(task.emoji, defaultTaskEmoji)}</span><span>{task.title}</span><button className="plan-button" onClick={() => addNotebookTask(task, activeKey)}>Add to plan <span>+</span></button></div>) : <p className="picker-empty">No unplanned tasks. Add one in All tasks.</p>}</div>}
           </div>
         </section>
       </>}
@@ -436,14 +473,15 @@ function App() {
             <label className="custom-color"><span>Pick any color</span><input type="color" value={accent} onChange={event => setAccent(event.target.value)} aria-label="Choose any custom color" /></label>
             <form className="save-color-favorite" onSubmit={event => { event.preventDefault(); saveFavoriteColor() }}><input type="text" value={favoriteColorName} onChange={event => setFavoriteColorName(event.target.value)} placeholder="Name this color" aria-label="Name your favorite color" maxLength={24} /><button type="submit" disabled={!favoriteColorName.trim()}>Add to favorites <span>＋</span></button></form>
             <div className="shape-options"><span>Checkmark shape</span><div>{([['circle', 'Circle'], ['square', 'Square'], ['rounded', 'Rounded'], ['diamond', 'Diamond']] as const).map(([shape, label]) => <button key={shape} className={checkShape === shape ? 'selected' : ''} onClick={() => setCheckShape(shape)} aria-pressed={checkShape === shape}><i className={'shape-' + shape} />{label}</button>)}</div></div>
+            <div className="shape-options mobile-text-options" role="group" aria-label="Mobile text size"><span>Mobile text size</span><div>{(['small', 'medium', 'large'] as const).map(size => <button type="button" key={size} className={mobileTextSize === size ? 'selected' : ''} aria-pressed={mobileTextSize === size} onClick={() => setMobileTextSize(size)}>{size === 'small' ? 'Small' : size === 'medium' ? 'Medium' : 'Large'}</button>)}</div></div>
           </PersonalizeDialog>}
     {showHelp && <HelpDialog onClose={() => setShowHelp(false)} />}
 
     {composerTarget && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeComposer() }}><form className="task-modal" onSubmit={saveTask}>
       <div className="modal-heading"><div><span className="note-kicker">{composerTarget === 'notebook' ? 'SAVE IT FOR WHEN IT FITS' : view === 'tomorrow' ? 'MAKE TOMORROW YOURS' : 'ADD TO TODAY'}</span><h2>{editingId ? 'Edit this item' : composerTarget === 'notebook' ? 'Add to your notebook' : 'Add to your plan'}</h2></div><button type="button" className="modal-close" onClick={closeComposer}>×</button></div>
       <label className="input-label" htmlFor="task-title">What would you like to remember?</label>
-      <div className="emoji-title-row"><div className="emoji-control"><button type="button" className="emoji-trigger" aria-label="Choose an emoji" onClick={() => setShowEmojiPicker(open => !open)}>{newEmoji || '＋'}</button>{showEmojiPicker && <div className="emoji-popover" role="dialog" aria-label="Choose an emoji" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setShowEmojiPicker(false) } }}><div className="emoji-picker-heading"><span>Choose an emoji</span><button type="button" autoFocus className="emoji-picker-close" aria-label="Close emoji picker" onClick={() => setShowEmojiPicker(false)}>×</button></div><Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker skinTonesDisabled onEmojiClick={data => { setNewEmoji(data.emoji); setShowEmojiPicker(false) }} width="100%" height={360} autoFocusSearch={false} previewConfig={{ showPreview: false }} /></Suspense></div>}</div><input autoFocus id="task-title" className="task-input" value={newTask} onChange={event => setNewTask(event.target.value)} placeholder="Something small or something important…" maxLength={120} /></div>
-      {composerTarget === 'notebook' && <label className="pin-on-save"><input type="checkbox" checked={pinOnSave} onChange={event => setPinOnSave(event.target.checked)} /><span>📌 Pin as a daily routine</span><small>It will be added to each new tomorrow plan.</small></label>}
+      <div className="emoji-title-row"><div className="emoji-control"><button type="button" className="emoji-trigger" aria-label="Choose an emoji" onClick={() => setShowEmojiPicker(open => !open)}>{resolveTaskEmoji(newEmoji, defaultTaskEmoji)}</button>{showEmojiPicker && <AnchoredEmojiPopover onClose={() => setShowEmojiPicker(false)}><div className="emoji-picker-heading"><span>Choose an emoji</span><button type="button" autoFocus className="emoji-picker-close" aria-label="Close emoji picker" onClick={() => setShowEmojiPicker(false)}>×</button></div><Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}><EmojiPicker skinTonesDisabled onEmojiClick={data => { setNewEmoji(data.emoji); setShowEmojiPicker(false) }} width="100%" height={360} autoFocusSearch={false} previewConfig={{ showPreview: false }} /></Suspense></AnchoredEmojiPopover>}</div><input autoFocus id="task-title" className="task-input" value={newTask} onChange={event => setNewTask(event.target.value)} placeholder="Something small or something important…" maxLength={120} /></div>
+      {composerTarget === 'notebook' && <label className="pin-on-save"><input type="checkbox" checked={pinOnSave} onChange={event => setPinOnSave(event.target.checked)} /><span>📍 Pin as a daily routine</span><small>It will be added to each new tomorrow plan.</small></label>}
       <div className="modal-actions"><button type="button" className="cancel-button" onClick={closeComposer}>Maybe later</button><button type="submit" className="add-button" disabled={!newTask.trim()}>{editingId ? 'Save changes' : composerTarget === 'notebook' ? 'Save to notebook' : 'Add to plan'} <span>↗</span></button></div>
     </form></div>}
     {toast && <div className="toast"><span>✓</span>{toast}</div>}
@@ -517,16 +555,16 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
           {[
             ['🌇', 'Tomorrow', 'Start each day with a plan ready. Plan tomorrow tonight. It becomes Today at midnight.'],
             ['📋', 'All tasks', 'Save tasks for later. Choose them when planning Today or Tomorrow.'],
-            ['📌', 'Pins', 'Tap a pin to repeat a task every day.'],
+            ['📍', 'Pins', 'Tap a pin to repeat a task every day.'],
             ['😊', 'Emojis', 'Tap a page or task emoji to change it.'],
             ['🎨', 'Personalize', 'Choose a color and checkbox shape. Name your own color and tap Add to favorites to keep it.'],
             ['🌱', 'Default emoji', 'Choose your default task emoji in Personalize. New tasks use it automatically. You can change it for each task.'],
             ['✏️', 'Edit tasks', 'Tap the text to edit. Use × to delete.'],
             ['↕️', 'Move tasks', 'Drag the dots to change the order.'],
             ['🗓️', 'History', 'Tap a colored date to see your past plan.'],
+            ['👋', 'Your account', 'Create an account to save your plans and settings across devices.'],
           ].map(([emoji, title, description]) => <li key={title}><span className="help-step-emoji" aria-hidden="true">{emoji}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}
         </ul>
-        <p className="help-storage">Saved in this browser. Devices do not sync yet.</p>
       </div>
     </div>
   </dialog>
@@ -573,23 +611,23 @@ function TaskDragHandle({ taskId, onMove, onStart, onEnd }: { taskId: string; on
   }} onPointerCancel={clear} onLostPointerCapture={() => { if (active.current) clear() }}>⠿</span>
 }
 
-function TaskRow({ task, onToggle, onTogglePin, isPinned = false, onDelete, onEdit, onRename, history, onRestore, onReorder, onDragStart, onDragEnd, dragging }: { task: PlanTask; onToggle?: () => void; onTogglePin?: () => void; isPinned?: boolean; onDelete?: () => void; onEdit?: () => void; onRename?: (title: string) => void; history?: boolean; onRestore?: () => void; onReorder?: (sourceId: string, targetId?: string) => void; onDragStart?: () => void; onDragEnd?: () => void; dragging?: boolean }) {
+function TaskRow({ defaultEmoji, task, onToggle, onTogglePin, isPinned = false, onDelete, onEdit, onRename, history, onRestore, onReorder, onDragStart, onDragEnd, dragging }: { defaultEmoji: string; task: PlanTask; onToggle?: () => void; onTogglePin?: () => void; isPinned?: boolean; onDelete?: () => void; onEdit?: () => void; onRename?: (title: string) => void; history?: boolean; onRestore?: () => void; onReorder?: (sourceId: string, targetId?: string) => void; onDragStart?: () => void; onDragEnd?: () => void; dragging?: boolean }) {
   return <div data-task-id={task.id} className={'task-row ' + (task.completed ? 'is-complete ' : '') + (dragging ? 'is-dragging ' : '') + (onTogglePin && !history ? 'has-pin' : '')} draggable={!history && Boolean(onReorder)} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', task.id); onDragStart?.() }} onDragOver={event => { if (onReorder) { event.preventDefault(); event.dataTransfer.dropEffect = 'move' } }} onDrop={event => { event.preventDefault(); const sourceId = event.dataTransfer.getData('text/plain'); if (sourceId) onReorder?.(sourceId) }} onDragEnd={onDragEnd}>
     {!history && <TaskDragHandle taskId={task.id} onMove={targetId => onReorder?.(task.id, targetId)} onStart={onDragStart} onEnd={onDragEnd} />}
     <button className={'check-button ' + (task.completed ? 'checked' : '')} aria-label={task.completed ? 'Mark as not done' : 'Mark as done'} onClick={onToggle} disabled={history}>{task.completed && <span>✓</span>}</button>
-    {!history && <button type="button" className={'task-emoji-edit' + (!task.emoji ? ' task-emoji-empty' : '')} aria-label={task.emoji ? 'Change task emoji' : 'Add task emoji'} title={task.emoji ? 'Change emoji' : 'Add emoji'} onClick={onEdit}>{task.emoji || '☺'}</button>}
+    {!history && <button type="button" className={'task-emoji-edit'} aria-label={task.emoji ? 'Change task emoji' : 'Add task emoji'} title={task.emoji ? 'Change emoji' : 'Add emoji'} onClick={onEdit}>{resolveTaskEmoji(task.emoji, defaultEmoji)}</button>}
     <EditableTaskTitle title={task.title} onRename={history ? undefined : onRename} />
-    {history ? <>{task.completed && <span className="history-status status-done">Done</span>}{!task.completed && <button className="restore-button" onClick={onRestore}>Add to All tasks <span>+</span></button>}</> : <div className="row-tools">{onTogglePin && <button className={'pin-task-button ' + (isPinned ? 'is-pinned' : '')} aria-label={isPinned ? 'Unpin daily routine' : 'Pin for every day'} title={isPinned ? 'Unpin daily routine' : 'Pin for every day'} onClick={onTogglePin}>📌</button>}<button className="delete-task-button" aria-label={'Remove ' + task.title} title="Delete task" onClick={onDelete}>×</button></div>}
+    {history ? <>{task.completed && <span className="history-status status-done">Done</span>}{!task.completed && <button className="restore-button" onClick={onRestore}>Add to All tasks <span>+</span></button>}</> : <div className="row-tools">{onTogglePin && <button className={'pin-task-button ' + (isPinned ? 'is-pinned' : '')} aria-label={isPinned ? 'Unpin daily routine' : 'Pin for every day'} title={isPinned ? 'Unpin daily routine' : 'Pin for every day'} onClick={onTogglePin}>📍</button>}<button className="delete-task-button" aria-label={'Remove ' + task.title} title="Delete task" onClick={onDelete}>×</button></div>}
   </div>
 }
-function NotebookRow({ task, onAdd, onTogglePin, onEdit, onRename, onDelete, alreadyPlanned, onReorder, onDragStart, onDragEnd, dragging }: { task: NotebookTask; onAdd?: () => void; onTogglePin?: () => void; onEdit: () => void; onRename: (title: string) => void; onDelete: () => void; alreadyPlanned?: boolean; onReorder: (sourceId: string, targetId?: string) => void; onDragStart: () => void; onDragEnd: () => void; dragging: boolean }) {
+function NotebookRow({ defaultEmoji, task, onAdd, onTogglePin, onEdit, onRename, onDelete, alreadyPlanned, onReorder, onDragStart, onDragEnd, dragging }: { defaultEmoji: string; task: NotebookTask; onAdd?: () => void; onTogglePin?: () => void; onEdit: () => void; onRename: (title: string) => void; onDelete: () => void; alreadyPlanned?: boolean; onReorder: (sourceId: string, targetId?: string) => void; onDragStart: () => void; onDragEnd: () => void; dragging: boolean }) {
   return <div data-task-id={task.id} className={'task-row notebook-row ' + (dragging ? 'is-dragging' : '')} draggable onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', task.id); onDragStart() }} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move' }} onDrop={event => { event.preventDefault(); const sourceId = event.dataTransfer.getData('text/plain'); if (sourceId) onReorder(sourceId) }} onDragEnd={onDragEnd}>
     <TaskDragHandle taskId={task.id} onMove={targetId => onReorder?.(task.id, targetId)} onStart={onDragStart} onEnd={onDragEnd} />
     {!onAdd && <span className="task-marker" aria-hidden="true" />}
     {onAdd && <button className={'check-button ' + (alreadyPlanned ? 'checked' : '')} disabled={alreadyPlanned} onClick={onAdd} aria-label={alreadyPlanned ? 'Already planned for tomorrow' : 'Add to tomorrow’s plan'}>{alreadyPlanned && <span>✓</span>}</button>}
-    <button type="button" className={'task-emoji-edit' + (!task.emoji ? ' task-emoji-empty' : '')} aria-label={task.emoji ? 'Change task emoji' : 'Add task emoji'} title={task.emoji ? 'Change emoji' : 'Add emoji'} onClick={onEdit}>{task.emoji || '☺'}</button>
+    <button type="button" className={'task-emoji-edit'} aria-label={task.emoji ? 'Change task emoji' : 'Add task emoji'} title={task.emoji ? 'Change emoji' : 'Add emoji'} onClick={onEdit}>{resolveTaskEmoji(task.emoji, defaultEmoji)}</button>
     <EditableTaskTitle title={task.title} onRename={onRename} />
-    <div className="notebook-actions">{onTogglePin && <button className={'pin-button ' + (task.pinned ? 'is-pinned' : '')} aria-label={task.pinned ? 'Unpin daily routine' : 'Pin for every day'} title={task.pinned ? 'Unpin daily routine' : 'Pin for every day'} onClick={onTogglePin}>📌</button>}<div className="row-tools"><button className="delete-task-button" aria-label={'Delete ' + task.title} title="Delete task" onClick={onDelete}>×</button></div></div>
+    <div className="notebook-actions">{onTogglePin && <button className={'pin-button ' + (task.pinned ? 'is-pinned' : '')} aria-label={task.pinned ? 'Unpin daily routine' : 'Pin for every day'} title={task.pinned ? 'Unpin daily routine' : 'Pin for every day'} onClick={onTogglePin}>📍</button>}<div className="row-tools"><button className="delete-task-button" aria-label={'Delete ' + task.title} title="Delete task" onClick={onDelete}>×</button></div></div>
   </div>
 }
 function CompletedGroup({ tasks, open, onToggle, renderTask }: { tasks: PlanTask[]; open: boolean; onToggle: () => void; renderTask: (task: PlanTask) => ReactNode }) {
@@ -606,7 +644,7 @@ function QuickAdd({ onSubmit, showCheckbox = true }: { onSubmit: (value: string)
     onSubmit(value)
     setValue('')
   }
-  return <form className="quick-add" onSubmit={submit} aria-label="Add a task"><span className="drag-handle" aria-hidden="true">⠿</span>{showCheckbox ? <span className="quick-add-checkbox" aria-hidden="true" /> : <span className="quick-add-checkbox task-marker" aria-hidden="true" />}<input value={value} onChange={event => setValue(event.target.value)} placeholder=" " aria-label="New task" maxLength={120} /><button className="visually-hidden" type="submit">Add task</button></form>
+  return <form className="quick-add" onSubmit={submit} aria-label="Add a task"><span className="drag-handle" aria-hidden="true">⠿</span>{showCheckbox ? <span className="quick-add-checkbox" aria-hidden="true" /> : <span className="quick-add-checkbox task-marker" aria-hidden="true" />}<input value={value} onChange={event => setValue(event.target.value)} placeholder="Tap here…" aria-label="New task" maxLength={120} /><button className="visually-hidden" type="submit">Add task</button></form>
 }
 export default App
 
