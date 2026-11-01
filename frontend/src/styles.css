@@ -286,7 +286,7 @@ h1 { margin: 0; color: #3e4d43; font: 500 34px/1.2 var(--serif); letter-spacing:
   --accent-line: color-mix(in srgb, var(--accent) 18%, #eeeee8);
   --accent-tint: color-mix(in srgb, var(--accent) 30%, #ffffff);
 }
-.app-shell { background: color-mix(in srgb, var(--accent) 3%, #f8f6f1); }
+.app-shell { background: color-mix(in srgb, var(--accent) 14%, #f8f6f1); }
 .topbar { background: color-mix(in srgb, var(--accent) 2%, #fffefa); border-color: var(--accent-line); }
 .brand { color: var(--accent-deep); }
 .color-button-dot { background: var(--accent-soft); }

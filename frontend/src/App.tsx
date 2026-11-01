@@ -88,7 +88,8 @@ function App({ storage = guestStorage, onSessionChanged, beforeSignOut }: { stor
   const [pinOnSave, setPinOnSave] = useState(false)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [showColorPicker, setShowColorPicker] = useState(false)
-  const [showHelp, setShowHelp] = useState(false)
+  // Show help once per browser on first use; it stays available under About & help.
+  const [showHelp, setShowHelp] = useState(() => { try { return window.localStorage.getItem(HELP_SEEN_KEY) === null } catch { return false } })
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [accountMenu, setAccountMenu] = useState(false)
@@ -475,7 +476,7 @@ function App({ storage = guestStorage, onSessionChanged, beforeSignOut }: { stor
             <div className="shape-options"><span>Checkmark shape</span><div>{([['circle', 'Circle'], ['square', 'Square'], ['rounded', 'Rounded'], ['diamond', 'Diamond']] as const).map(([shape, label]) => <button key={shape} className={checkShape === shape ? 'selected' : ''} onClick={() => setCheckShape(shape)} aria-pressed={checkShape === shape}><i className={'shape-' + shape} />{label}</button>)}</div></div>
             <div className="shape-options mobile-text-options" role="group" aria-label="Mobile text size"><span>Mobile text size</span><div>{(['small', 'medium', 'large'] as const).map(size => <button type="button" key={size} className={mobileTextSize === size ? 'selected' : ''} aria-pressed={mobileTextSize === size} onClick={() => setMobileTextSize(size)}>{size === 'small' ? 'Small' : size === 'medium' ? 'Medium' : 'Large'}</button>)}</div></div>
           </PersonalizeDialog>}
-    {showHelp && <HelpDialog onClose={() => setShowHelp(false)} />}
+    {showHelp && <HelpDialog onClose={() => { setShowHelp(false); try { window.localStorage.setItem(HELP_SEEN_KEY, '1') } catch { /* Help may show again next time. */ } }} />}
 
     {composerTarget && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeComposer() }}><form className="task-modal" onSubmit={saveTask}>
       <div className="modal-heading"><div><span className="note-kicker">{composerTarget === 'notebook' ? 'SAVE IT FOR WHEN IT FITS' : view === 'tomorrow' ? 'MAKE TOMORROW YOURS' : 'ADD TO TODAY'}</span><h2>{editingId ? 'Edit this item' : composerTarget === 'notebook' ? 'Add to your notebook' : 'Add to your plan'}</h2></div><button type="button" className="modal-close" onClick={closeComposer}>×</button></div>
@@ -540,6 +541,8 @@ function PersonalizeDialog({ onClose, children }: { onClose: () => void; childre
   </dialog>
 }
 
+const HELP_SEEN_KEY = 'day-ahead-help-seen'
+
 function HelpDialog({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { dialog.current?.showModal() }, [])
@@ -554,11 +557,11 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
         <ul className="help-steps">
           {[
             ['🌇', 'Tomorrow', 'Start each day with your plan ready. Plan tomorrow tonight. It becomes Today at midnight.'],
+            ['🎨', 'Personalize', 'Choose a color and checkbox shape. Name your own color and tap Add to favorites to keep it.'],
+            ['🌱', 'Default emoji', 'Choose your default task emoji in Personalize. New tasks use it automatically. You can change it for each task.'],
             ['📋', 'All tasks', 'Save tasks for later. Choose them when planning Today or Tomorrow.'],
             ['📍', 'Pins', 'Tap a pin to repeat a task every day.'],
             ['😊', 'Emojis', 'Tap a page or task emoji to change it.'],
-            ['🎨', 'Personalize', 'Choose a color and checkbox shape. Name your own color and tap Add to favorites to keep it.'],
-            ['🌱', 'Default emoji', 'Choose your default task emoji in Personalize. New tasks use it automatically. You can change it for each task.'],
             ['✏️', 'Edit tasks', 'Tap the text to edit. Use × to delete.'],
             ['↕️', 'Move tasks', 'Drag the dots to change the order.'],
             ['🗓️', 'History', 'Tap a colored date to see your past plan.'],
