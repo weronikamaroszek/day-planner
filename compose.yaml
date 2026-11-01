@@ -16,6 +16,7 @@ services:
   backend:
     build: .
     environment:
+      ALLOWED_REGISTRATION_EMAIL: ${ALLOWED_REGISTRATION_EMAIL:-}
       DATABASE_URL: jdbc:postgresql://db:5432/day_ahead
       DATABASE_USER: day_ahead
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}

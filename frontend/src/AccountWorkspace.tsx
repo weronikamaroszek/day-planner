@@ -10,7 +10,9 @@ export default function AccountWorkspace() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
   const [status, setStatus] = useState('Loading your planner…')
   const [error, setError] = useState(false)
+  const [conflict, setConflict] = useState(false)
   const retry = useRef<() => Promise<boolean>>(async () => false)
+  const resolve = useRef<{ useServer: () => void; keepLocal: () => Promise<void> } | null>(null)
   const generation = useRef(0)
 
   async function load() {
@@ -18,6 +20,8 @@ export default function AccountWorkspace() {
     setWorkspace(null)
     setStatus('Loading your planner…')
     setError(false)
+    setConflict(false)
+    resolve.current = null
     try {
       const me = await fetch('/api/me', { cache: 'no-store' })
       if (current !== generation.current) return
@@ -50,10 +54,32 @@ export default function AccountWorkspace() {
       const publish = (message: string, failed = false) => {
         if (current === generation.current) { setStatus(message); setError(failed) }
       }
+      const markConflict = (message: string) => {
+        blocked = true
+        if (current === generation.current) setConflict(true)
+        publish(message, true)
+      }
+      resolve.current = {
+        // Discard this browser's unsaved draft and reload the account data.
+        useServer: () => { localStorage.removeItem(draftKey); void load() },
+        // Overwrite the server with this browser's draft, based on the latest server revision.
+        keepLocal: async () => {
+          try {
+            const latest = await loadAccountPlanner()
+            if (current !== generation.current || latest.accountId !== id) return
+            revision = latest.planner.revision
+            blocked = false
+            dirty = true
+            setConflict(false)
+            persist()
+            await save()
+          } catch { publish('Could not reach the server. Your local changes are preserved. Try again when connected.', true) }
+        },
+      }
       async function save(): Promise<boolean> {
         if (timer) clearTimeout(timer)
         if (active) { const ok = await active; return ok && dirty ? save() : ok }
-        if (blocked) { publish('Conflict: your local changes are preserved. Sign out or reload will not discard them.', true); return false }
+        if (blocked) { markConflict('Conflict: your local changes are preserved. Sign out or reload will not discard them.'); return false }
         if (!dirty) return true
         const sent = JSON.stringify(values)
         active = (async () => {
@@ -72,7 +98,7 @@ export default function AccountWorkspace() {
               method: revision === 0 ? 'POST' : 'PUT', credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json', ...await csrfHeaders() }, body: JSON.stringify(data),
             })
-            if (result.status === 409) { blocked = true; publish('Conflict: another device saved newer data. Your local changes are preserved.', true); return false }
+            if (result.status === 409) { markConflict('Conflict: another device saved newer data. Your local changes are preserved.'); return false }
             if (!result.ok) throw new Error('save')
             revision++
             dirty = sent !== JSON.stringify(values)
@@ -99,14 +125,19 @@ export default function AccountWorkspace() {
       }
       retry.current = save
       setWorkspace({ id, storage, flush: save })
-      publish(blocked ? 'Conflict: a saved local draft differs from the server. Your draft is preserved.' : dirty ? 'Local changes waiting to save…' : 'Account planner', blocked)
+      if (blocked) markConflict('Conflict: a saved local draft differs from the server. Your draft is preserved.')
+      else publish(dirty ? 'Local changes waiting to save…' : 'Account planner')
       if (dirty && !blocked) void save()
     } catch {
       if (current === generation.current) { setStatus('Could not load your planner. Check the connection and retry.'); setError(true); retry.current = async () => { await load(); return true } }
     }
   }
   useEffect(() => { void load(); return () => { generation.current++ } }, [])
-  return <>{(!workspace || error) && <div className="workspace-status" role={error ? 'alert' : 'status'}>{status}{error && <button type="button" onClick={() => void retry.current()}>Retry</button>}</div>}
+  return <>{(!workspace || error) && <div className="workspace-status" role={error ? 'alert' : 'status'}>{status}
+      {conflict ? <>
+        <button type="button" onClick={() => { if (window.confirm('Load the version saved on the server? Changes saved only in this browser will be discarded.')) resolve.current?.useServer() }}>Use server version</button>
+        <button type="button" onClick={() => { if (window.confirm("Replace the server version with this browser's version? Changes made on other devices since then will be overwritten.")) void resolve.current?.keepLocal() }}>Keep this device's version</button>
+      </> : error && <button type="button" onClick={() => void retry.current()}>Retry</button>}</div>}
     {workspace && <App key={workspace.id} storage={workspace.storage} onSessionChanged={() => void load()} beforeSignOut={workspace.flush} />}
   </>
 }
