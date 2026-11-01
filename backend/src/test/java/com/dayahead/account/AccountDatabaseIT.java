@@ -8,7 +8,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,18 +55,18 @@ class AccountDatabaseIT {
         mvc.perform(get("/api/registration")).andExpect(jsonPath("$.open").value(false));
         var login = mvc.perform(post("/api/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andReturn();
-        var session = (MockHttpSession) login.getRequest().getSession(false);
-        mvc.perform(get("/api/me").session(session)).andExpect(status().isOk());
-        mvc.perform(put("/api/profile").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        var session = login.getResponse().getCookie("SESSION");
+        mvc.perform(get("/api/me").cookie(session)).andExpect(status().isOk());
+        mvc.perform(put("/api/profile").cookie(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Alex\",\"avatar\":\"🦊\"}"))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/profile").session(session)).andExpect(status().isOk())
+        mvc.perform(get("/api/profile").cookie(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Alex"))
                 .andExpect(jsonPath("$.avatar").value("🦊"));
-        mvc.perform(put("/api/profile").session(session).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/profile").cookie(session).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Other\",\"avatar\":\"🌱\"}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/logout").session(session).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(post("/api/logout").cookie(session).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(get("/api/me")).andExpect(status().isForbidden());
     }
 
@@ -98,9 +97,9 @@ class AccountDatabaseIT {
         var loginB = mvc.perform(post("/api/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + emailB + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk()).andReturn();
-        mvc.perform(get("/api/planner").session((MockHttpSession) loginA.getRequest().getSession(false)))
+        mvc.perform(get("/api/planner").cookie(loginA.getResponse().getCookie("SESSION")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.notebook[0].title").value("Private task"));
-        mvc.perform(get("/api/planner").session((MockHttpSession) loginB.getRequest().getSession(false)))
+        mvc.perform(get("/api/planner").cookie(loginB.getResponse().getCookie("SESSION")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.notebook.length()").value(0));
         mvc.perform(get("/api/planner")).andExpect(status().isForbidden());
     }
@@ -112,22 +111,22 @@ class AccountDatabaseIT {
         var login = mvc.perform(post("/api/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"a unique test password\"}"))
                 .andExpect(status().isOk()).andReturn();
-        var session = (MockHttpSession) login.getRequest().getSession(false);
+        var session = login.getResponse().getCookie("SESSION");
         String data = "{\"notebook\":[{\"id\":\"a\",\"title\":\"Read\",\"emoji\":\"📖\",\"pinned\":false}],"
                 + "\"plans\":{\"2026-11-01\":[{\"id\":\"p\",\"title\":\"Read\",\"emoji\":\"📖\",\"completed\":false,\"notebookTaskId\":\"a\"}]},\"settings\":{\"color\":\"blue\"}}";
-        mvc.perform(post("/api/planner/import").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(data))
+        mvc.perform(post("/api/planner/import").cookie(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(data))
                 .andExpect(status().isCreated());
-        mvc.perform(post("/api/planner/import").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(data))
+        mvc.perform(post("/api/planner/import").cookie(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(data))
                 .andExpect(status().isConflict());
-        mvc.perform(get("/api/planner").session(session)).andExpect(status().isOk())
+        mvc.perform(get("/api/planner").cookie(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.notebook[0].title").value("Read"))
                 .andExpect(jsonPath("$.revision").value(1));
         String updated = data.replaceFirst("\\{", "{\"revision\":1,").replace("Read", "Read a book");
-        mvc.perform(put("/api/planner").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(updated))
+        mvc.perform(put("/api/planner").cookie(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(updated))
                 .andExpect(status().isNoContent());
-        mvc.perform(put("/api/planner").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(updated))
+        mvc.perform(put("/api/planner").cookie(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(updated))
                 .andExpect(status().isConflict());
-        mvc.perform(get("/api/planner").session(session)).andExpect(status().isOk())
+        mvc.perform(get("/api/planner").cookie(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.notebook[0].title").value("Read a book"))
                 .andExpect(jsonPath("$.revision").value(2));
     }
