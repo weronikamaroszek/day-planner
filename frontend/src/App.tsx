@@ -21,12 +21,13 @@ const SHAPE_KEY = 'day-ahead-check-shape'
 const PAGE_EMOJI_KEY = 'day-ahead-page-emojis'
 const FAVORITE_PALETTES_KEY = 'day-ahead-favorite-palettes'
 const palettes: Palette[] = [
-  { name: 'Rose', color: '#d47e92' },
-  { name: 'Amber', color: '#c99c4f' },
-  { name: 'Sea glass', color: '#68a49d' },
-  { name: 'Sky blue', color: '#759fd2' },
-  { name: 'Lavender', color: '#998ab6' },
+  { name: 'Lavender', color: '#a596cc' },
+  { name: 'Morning sky', color: '#86aed4' },
+  { name: 'Evergreen', color: '#3e6b58' },
+  { name: 'Sunshine', color: '#ffc852' },
+  { name: 'Midnight', color: '#2f3e5c' },
 ]
+const DEFAULT_ACCENT = palettes[3].color
 
 const prettyDate = (date: Date, options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }) => new Intl.DateTimeFormat('en-US', options).format(date)
 
@@ -139,7 +140,10 @@ function App({ storage = guestStorage, onSessionChanged, beforeSignOut }: { stor
   const [showNotebookPicker, setShowNotebookPicker] = useState(false)
   const [showCompleted, setShowCompleted] = useState(true)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
-  const [accent, setAccent] = useState(() => { try { return guestStorage.getItem(THEME_KEY) ?? palettes[2].color } catch { return palettes[2].color } })
+  const [accent, setAccent] = useState(() => { try { return guestStorage.getItem(THEME_KEY) ?? DEFAULT_ACCENT } catch { return DEFAULT_ACCENT } })
+  // Until a colour is chosen in Personalize, the background stays neutral cream.
+  const [colorChosen, setColorChosen] = useState(() => { try { return guestStorage.getItem(THEME_KEY) !== null } catch { return false } })
+  const chooseAccent = (color: string) => { setAccent(color); setColorChosen(true) }
   const [favoritePalettes, setFavoritePalettes] = useState<Palette[]>(() => {
     try {
       const saved = JSON.parse(guestStorage.getItem(FAVORITE_PALETTES_KEY) ?? '[]') as Palette[]
@@ -195,7 +199,7 @@ function App({ storage = guestStorage, onSessionChanged, beforeSignOut }: { stor
   const unplannedNotebook = store.notebook.filter(template => !template.pinned && !tomorrowTasks.some(task => task.notebookTaskId === template.id))
 
   useEffect(() => { guestStorage.setItem(STORAGE_KEY, JSON.stringify(store)) }, [store])
-  useEffect(() => { guestStorage.setItem(THEME_KEY, accent) }, [accent])
+  useEffect(() => { if (colorChosen) guestStorage.setItem(THEME_KEY, accent) }, [accent, colorChosen])
   useEffect(() => { guestStorage.setItem(FAVORITE_PALETTES_KEY, JSON.stringify(favoritePalettes)) }, [favoritePalettes])
   useEffect(() => { guestStorage.setItem(PAGE_EMOJI_KEY, JSON.stringify(pageEmojis)) }, [pageEmojis])
   useEffect(() => { guestStorage.setItem(SHAPE_KEY, checkShape) }, [checkShape])
@@ -394,7 +398,7 @@ function App({ storage = guestStorage, onSessionChanged, beforeSignOut }: { stor
   const accentInk = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722 > 0.179 ? '#17211c' : '#ffffff'
   const shellStyle = { '--accent': accent, '--accent-ink': accentInk, '--check-radius': checkShape === 'circle' ? '50%' : checkShape === 'square' ? '1px' : checkShape === 'rounded' ? '5px' : '2px' } as CSSProperties
 
-  return <div className={'app-shell' + (authMode ? ' showing-auth' : '')} style={shellStyle} data-check-shape={checkShape} data-mobile-text-size={mobileTextSize}>
+  return <div className={'app-shell' + (authMode ? ' showing-auth' : '')} style={shellStyle} data-background={colorChosen ? 'accent' : 'neutral'} data-check-shape={checkShape} data-mobile-text-size={mobileTextSize}>
     <header className="topbar">
       <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen} aria-controls="main-navigation" onClick={() => setMobileMenuOpen(open => !open)}><span /><span /><span /></button>
       <a className="brand" href="#today" aria-label="Day Ahead" onClick={event => { event.preventDefault(); setAuthMode(null); setView('today') }}><BrandMark /></a>
@@ -470,8 +474,8 @@ function App({ storage = guestStorage, onSessionChanged, beforeSignOut }: { stor
           {showColorPicker && <PersonalizeDialog onClose={() => setShowColorPicker(false)}>
             <DefaultEmojiSetting emoji={defaultTaskEmoji} onChange={setDefaultTaskEmoji} />
             <p className="color-help">Choose a color or save your own.</p>
-            <div className="palette-grid">{[...palettes.filter(palette => !hiddenPaletteNames.includes(palette.name)), ...favoritePalettes].map(palette => <div className="palette-row" key={`${palette.name}-${palette.color}`}><button type="button" className={'palette-option ' + (accent.toLowerCase() === palette.color.toLowerCase() ? 'selected' : '')} onClick={() => setAccent(palette.color)} aria-label={palette.name} aria-pressed={accent.toLowerCase() === palette.color.toLowerCase()}><span style={{ background: palette.color }} /><small>{palette.name}</small></button><button type="button" className="remove-palette" aria-label={`Remove color ${palette.name}`} onClick={() => { if (palettes.includes(palette)) setHiddenPaletteNames(names => [...names, palette.name]); else setFavoritePalettes(items => items.filter(item => item !== palette)) }}>×</button></div>)}</div>
-            <label className="custom-color"><span>Pick any color</span><input type="color" value={accent} onChange={event => setAccent(event.target.value)} aria-label="Choose any custom color" /></label>
+            <div className="palette-grid">{[...palettes.filter(palette => !hiddenPaletteNames.includes(palette.name)), ...favoritePalettes].map(palette => <div className="palette-row" key={`${palette.name}-${palette.color}`}><button type="button" className={'palette-option ' + (accent.toLowerCase() === palette.color.toLowerCase() ? 'selected' : '')} onClick={() => chooseAccent(palette.color)} aria-label={palette.name} aria-pressed={accent.toLowerCase() === palette.color.toLowerCase()}><span style={{ background: palette.color }} /><small>{palette.name}</small></button><button type="button" className="remove-palette" aria-label={`Remove color ${palette.name}`} onClick={() => { if (palettes.includes(palette)) setHiddenPaletteNames(names => [...names, palette.name]); else setFavoritePalettes(items => items.filter(item => item !== palette)) }}>×</button></div>)}</div>
+            <label className="custom-color"><span>Pick any color</span><input type="color" value={accent} onChange={event => chooseAccent(event.target.value)} aria-label="Choose any custom color" /></label>
             <form className="save-color-favorite" onSubmit={event => { event.preventDefault(); saveFavoriteColor() }}><input type="text" value={favoriteColorName} onChange={event => setFavoriteColorName(event.target.value)} placeholder="Name this color" aria-label="Name your favorite color" maxLength={24} /><button type="submit" disabled={!favoriteColorName.trim()}>Add to favorites <span>＋</span></button></form>
             <div className="shape-options"><span>Checkmark shape</span><div>{([['circle', 'Circle'], ['square', 'Square'], ['rounded', 'Rounded'], ['diamond', 'Diamond']] as const).map(([shape, label]) => <button key={shape} className={checkShape === shape ? 'selected' : ''} onClick={() => setCheckShape(shape)} aria-pressed={checkShape === shape}><i className={'shape-' + shape} />{label}</button>)}</div></div>
             <div className="shape-options mobile-text-options" role="group" aria-label="Mobile text size"><span>Mobile text size</span><div>{(['small', 'medium', 'large'] as const).map(size => <button type="button" key={size} className={mobileTextSize === size ? 'selected' : ''} aria-pressed={mobileTextSize === size} onClick={() => setMobileTextSize(size)}>{size === 'small' ? 'Small' : size === 'medium' ? 'Medium' : 'Large'}</button>)}</div></div>

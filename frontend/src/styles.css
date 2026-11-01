@@ -286,7 +286,13 @@ h1 { margin: 0; color: #3e4d43; font: 500 34px/1.2 var(--serif); letter-spacing:
   --accent-line: color-mix(in srgb, var(--accent) 18%, #eeeee8);
   --accent-tint: color-mix(in srgb, var(--accent) 30%, #ffffff);
 }
-.app-shell { background: color-mix(in srgb, var(--accent) 14%, #f8f6f1); }
+.app-shell { background: var(--accent); }
+/* Text placed directly on the accent background uses a contrasting ink colour. */
+.page-heading h1 { color: var(--accent-ink); }
+.page-heading p { color: var(--accent-ink); opacity: .82; }
+.app-shell[data-background="neutral"] { background: #f8f6f1; }
+.app-shell[data-background="neutral"] .page-heading h1 { color: var(--accent-deep); }
+.app-shell[data-background="neutral"] .page-heading p { color: #929990; opacity: 1; }
 .topbar { background: color-mix(in srgb, var(--accent) 2%, #fffefa); border-color: var(--accent-line); }
 .brand { color: var(--accent-deep); }
 .color-button-dot { background: var(--accent-soft); }
@@ -302,7 +308,7 @@ h1 { margin: 0; color: #3e4d43; font: 500 34px/1.2 var(--serif); letter-spacing:
 .hill-back { background: color-mix(in srgb, var(--accent) 17%, #ffffff); }
 .hill-front { background: color-mix(in srgb, var(--accent) 28%, #ffffff); }
 .flower-one,.flower-two,.note-copy>span,.note-kicker { color: var(--accent); }
-.note-copy p,.page-heading h1 { color: var(--accent-deep); }
+.note-copy p { color: var(--accent-deep); }
 .progress-track { background: color-mix(in srgb, var(--accent) 16%, #ffffff); }
 .progress-track i { background: var(--accent); }
 .tomorrow-note { background: color-mix(in srgb, var(--accent) 11%, #f8f6f1); }
@@ -778,7 +784,7 @@ html, body, #root { width: 100%; height: 100%; min-width: 0; overflow: hidden; }
 .remove-palette { width: 44px; height: 44px; flex: 0 0 44px; border: 0; background: transparent; color: var(--accent); font-size: 26px; }
 .personalize-body .palette-option { flex-direction: row; gap: 14px; min-height: 44px; padding: 8px 10px; text-align: left; }
 .personalize-body .palette-option > span { flex: 0 0 28px; width: 28px; height: 28px; }
-.personalize-body .palette-option small { overflow-wrap: anywhere; min-width: 0; }
+.personalize-body .palette-option small { overflow-wrap: normal; word-break: normal; min-width: 0; }
 .personalize-body .custom-color { gap: 12px; }
 .personalize-body .custom-color input { width: 48px; height: 44px; flex: 0 0 48px; }
 .personalize-body .save-color-favorite { flex-direction: column; align-items: stretch; }
