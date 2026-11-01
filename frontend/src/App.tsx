@@ -553,7 +553,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
       <div className="help-body">
         <ul className="help-steps">
           {[
-            ['🌇', 'Tomorrow', 'Start each day with a plan ready. Plan tomorrow tonight. It becomes Today at midnight.'],
+            ['🌇', 'Tomorrow', 'Start each day with your plan ready. Plan tomorrow tonight. It becomes Today at midnight.'],
             ['📋', 'All tasks', 'Save tasks for later. Choose them when planning Today or Tomorrow.'],
             ['📍', 'Pins', 'Tap a pin to repeat a task every day.'],
             ['😊', 'Emojis', 'Tap a page or task emoji to change it.'],
