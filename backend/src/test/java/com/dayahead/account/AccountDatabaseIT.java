@@ -20,7 +20,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
-@SpringBootTest(properties = "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration")
+@SpringBootTest(properties = {"spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration",
+        "app.registration.allowed-email=owner-it@example.com"})
 @AutoConfigureMockMvc
 @Transactional
 class AccountDatabaseIT {
@@ -45,10 +46,14 @@ class AccountDatabaseIT {
 
     @Test
     void registerLoginAndLogoutThroughApi() throws Exception {
-        String email = "test-" + UUID.randomUUID() + "@example.com";
+        String email = "owner-it@example.com";
         String body = "{\"email\":\"" + email + "\",\"password\":\"a unique test password\"}";
         mvc.perform(post("/api/accounts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
+        mvc.perform(post("/api/accounts").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"other@example.com\",\"password\":\"a unique test password\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/registration")).andExpect(jsonPath("$.open").value(false));
         var login = mvc.perform(post("/api/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andReturn();
         var session = (MockHttpSession) login.getRequest().getSession(false);

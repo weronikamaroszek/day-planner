@@ -56,7 +56,7 @@ docker compose ps
 
 Compose builds the initial Spring Boot backend and starts PostgreSQL. On the
 first build, Docker downloads the required base images and Maven dependencies.
-The backend has account and planner APIs; this development configuration is not ready for public deployment. Registration is currently open and guest data is not automatically imported into an account. Flyway applies database migrations when the backend starts.
+The backend has account and planner APIs; this development configuration is not ready for public deployment. Registration is closed unless `ALLOWED_REGISTRATION_EMAIL` is set; it then accepts only that email, once. Guest data is not automatically imported into an account. Flyway applies database migrations when the backend starts.
 PostgreSQL stores its data in the `day_ahead_db` Docker
 volume, which survives stopping or recreating the container. The database port
 is accessible only from this computer at port 15432. `docker compose stop` stops it without

@@ -12,9 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AccountController {
     private final AccountService accounts;
+    private final RegistrationPolicy registration;
 
-    public AccountController(AccountService accounts) {
+    public AccountController(AccountService accounts, RegistrationPolicy registration) {
         this.accounts = accounts;
+        this.registration = registration;
     }
 
     @GetMapping("/api/csrf")
@@ -22,8 +24,16 @@ public class AccountController {
         return token;
     }
 
+    @GetMapping("/api/registration")
+    public Map<String, Boolean> registrationStatus() {
+        return Map.of("open", registration.isOpen());
+    }
+
     @PostMapping("/api/accounts")
     public ResponseEntity<Map<String, String>> register(@RequestBody Registration request) {
+        if (!registration.permits(request.email())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Registration is closed"));
+        }
         try {
             accounts.register(request.email(), request.password());
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "Account created"));

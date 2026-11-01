@@ -9,11 +9,20 @@ export function AuthScreen({ mode, onModeChange, onBack, onSignedIn }: { mode: A
   const [success, setSuccess] = useState(false)
   const [busy, setBusy] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
+  const [registrationOpen, setRegistrationOpen] = useState(false)
   useEffect(() => {
     let active = true
     fetch('/api/me', { credentials: 'same-origin' }).then(response => {
       if (active && response.ok) setSignedIn(true)
     }).catch(() => {})
+    // Registration stays closed unless the server confirms it is open.
+    fetch('/api/registration', { credentials: 'same-origin', cache: 'no-store' })
+      .then(response => response.ok ? response.json() as Promise<{ open?: unknown }> : { open: false })
+      .then(status => {
+        if (!active) return
+        setRegistrationOpen(status.open === true)
+        if (status.open !== true && mode === 'register') onModeChange('login')
+      }).catch(() => { if (active && mode === 'register') onModeChange('login') })
     return () => { active = false }
   }, [])
   async function logout() {
@@ -58,6 +67,7 @@ export function AuthScreen({ mode, onModeChange, onBack, onSignedIn }: { mode: A
         if (register) setMessage('Your account is ready! You can sign in now. Guest plans stay on this device until imported.')
         else { setSignedIn(true); onSignedIn() }
       } else if (response.status === 429) setMessage('Too many attempts. Please wait a minute and try again.')
+      else if (register && response.status === 403) { setRegistrationOpen(false); setMessage('New accounts are not available yet.') }
       else if (register && response.status === 400) setMessage('Check your email and use a password of at least 12 characters.')
       else setMessage(register ? 'Unable to create this account. Please check your details.' : 'Email or password is incorrect.')
     } catch { setMessage('Unable to connect. Please make sure the local backend is running.') }
@@ -70,8 +80,9 @@ export function AuthScreen({ mode, onModeChange, onBack, onSignedIn }: { mode: A
       <p className="auth-intro">{register ? 'A little planning. More room to breathe.' : 'A quiet moment to plan what comes next.'}</p>
       <div className="auth-tabs" aria-label="Account options">
         <button type="button" aria-pressed={!register} onClick={() => onModeChange('login')}>Sign in</button>
-        <button type="button" aria-pressed={register} onClick={() => onModeChange('register')}>Create account</button>
+        <button type="button" aria-pressed={register} disabled={!registrationOpen} aria-describedby={registrationOpen ? undefined : 'auth-registration-closed'} onClick={() => onModeChange('register')}>Create account</button>
       </div>
+      {!registrationOpen && <p id="auth-registration-closed" className="auth-preview auth-registration-closed">New accounts are not available yet. You can keep planning as a guest.</p>}
       <form onSubmit={submit} className="auth-form">
         <label htmlFor="auth-email">Email<input id="auth-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
         <label htmlFor="auth-password">Password<span className="auth-password-field"><input id="auth-password" aria-label="Password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder={register ? 'Choose a password' : 'Enter your password'} required /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button></span></label>
