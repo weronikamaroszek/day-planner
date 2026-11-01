@@ -14,9 +14,11 @@ export default function AccountWorkspace() {
   const retry = useRef<() => Promise<boolean>>(async () => false)
   const resolve = useRef<{ useServer: () => void; keepLocal: () => Promise<void> } | null>(null)
   const generation = useRef(0)
+  const stopWatching = useRef<() => void>(() => {})
 
   async function load() {
     const current = ++generation.current
+    stopWatching.current()
     setWorkspace(null)
     setStatus('Loading your planner…')
     setError(false)
@@ -124,6 +126,25 @@ export default function AccountWorkspace() {
         },
       }
       retry.current = save
+      // Returning to the app reloads newer data from other devices, but never while local changes are unsaved.
+      let lastCheck = 0
+      const refreshIfNewer = async () => {
+        if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 5000) return
+        if (dirty || blocked || active || current !== generation.current) return
+        lastCheck = Date.now()
+        try {
+          const latest = await loadAccountPlanner()
+          if (current === generation.current && latest.accountId === id && latest.planner.revision !== revision
+              && !dirty && !blocked && !active) void load()
+        } catch { /* Offline: keep showing the current data. */ }
+      }
+      const onReturn = () => { void refreshIfNewer() }
+      document.addEventListener('visibilitychange', onReturn)
+      window.addEventListener('focus', onReturn)
+      stopWatching.current = () => {
+        document.removeEventListener('visibilitychange', onReturn)
+        window.removeEventListener('focus', onReturn)
+      }
       setWorkspace({ id, storage, flush: save })
       if (blocked) markConflict('Conflict: a saved local draft differs from the server. Your draft is preserved.')
       else publish(dirty ? 'Local changes waiting to save…' : 'Account planner')
@@ -132,7 +153,7 @@ export default function AccountWorkspace() {
       if (current === generation.current) { setStatus('Could not load your planner. Check the connection and retry.'); setError(true); retry.current = async () => { await load(); return true } }
     }
   }
-  useEffect(() => { void load(); return () => { generation.current++ } }, [])
+  useEffect(() => { void load(); return () => { generation.current++; stopWatching.current() } }, [])
   return <>{(!workspace || error) && <div className="workspace-status" role={error ? 'alert' : 'status'}>{status}
       {conflict ? <>
         <button type="button" onClick={() => { if (window.confirm('Load the version saved on the server? Changes saved only in this browser will be discarded.')) resolve.current?.useServer() }}>Use server version</button>

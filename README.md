@@ -23,7 +23,7 @@ npm run dev
 
 Connect the computer and phone to the same Wi-Fi network, keep the development server running, and open the `Network` URL printed by Vite on the phone. The development server listens on port 5173. Use the computer's Wi-Fi IPv4 address, not `localhost` or a VPN address. You can find it with `ipconfig` on Windows.
 
-This preview requires the computer to stay awake, Docker Desktop and the backend to run, and the development server to remain open. Guest data stays in each browser. Sign in to the same account on both devices to load its plans and settings from the backend. Refresh before switching devices: automatic background refresh is not implemented yet. Avoid editing simultaneously; conflicting revisions are rejected and the local draft is retained.
+This preview requires the computer to stay awake, Docker Desktop and the backend to run, and the development server to remain open. Guest data stays in each browser. Sign in to the same account on both devices to load its plans and settings from the backend. Returning to the app loads newer data from other devices when this device has no unsaved changes. If both devices changed data, choose Use server version or Keep this device's version.
 
 For a Wi-Fi-only listener, find the Wi-Fi IPv4 address with `ipconfig`, then run from the repository root (replace the example address if it changes):
 
