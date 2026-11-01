@@ -562,7 +562,6 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
             ['✏️', 'Edit tasks', 'Tap the text to edit. Use × to delete.'],
             ['↕️', 'Move tasks', 'Drag the dots to change the order.'],
             ['🗓️', 'History', 'Tap a colored date to see your past plan.'],
-            ['👋', 'Your account', 'Create an account to save your plans and settings across devices.'],
           ].map(([emoji, title, description]) => <li key={title}><span className="help-step-emoji" aria-hidden="true">{emoji}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}
         </ul>
       </div>
