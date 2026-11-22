@@ -3123,6 +3123,23 @@ body,
   max-width: 100%;
   overflow: visible;
 }
+/* In a short desktop window the list would shrink to almost nothing, so the whole page scrolls. */
+@media (min-width: 761px) and (max-height: 800px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+  }
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .task-scroll {
+    overflow: visible;
+  }
+}
 .task-row {
   min-width: 0;
   max-width: 100%;
