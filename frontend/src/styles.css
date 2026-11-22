@@ -3140,6 +3140,11 @@ body,
   .task-scroll {
     overflow: visible;
   }
+  /* The sign-in page had its own scroll area that kept the gesture from reaching the page. */
+  .app-shell .auth-page {
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
 }
 .task-row {
   min-width: 0;
