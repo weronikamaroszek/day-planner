@@ -1,0 +1,219 @@
+import { useEffect, useState } from 'react'
+import type { PlannerStorage } from '../plannerStorage.js'
+import { STORAGE_KEY } from './constants'
+import { createTaskId, readStore } from './store'
+import type { NotebookTask, PlanTask, Store } from './types'
+
+type PlannerStoreOptions = {
+  storage: PlannerStorage
+  todayKey: string
+  tomorrowKey: string
+  /** Shows a short message to the user, for example "Pinned for each new day". */
+  notify: (message: string) => void
+}
+
+/**
+ * All saved tasks: the "All tasks" list (notebook) and the plan for each day.
+ * Changes are saved to storage automatically. Pinned routines are added to
+ * today's and tomorrow's plan whenever those plans are missing them.
+ */
+export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: PlannerStoreOptions) {
+  const [store, setStore] = useState<Store>(() => readStore(storage))
+  const pinnedIds = new Set(store.notebook.filter((task) => task.pinned).map((task) => task.id))
+  const isDailyTask = (task: PlanTask) =>
+    Boolean(task.notebookTaskId && pinnedIds.has(task.notebookTaskId))
+  useEffect(() => {
+    storage.setItem(STORAGE_KEY, JSON.stringify(store))
+  }, [storage, store])
+  useEffect(() => {
+    setStore((current) => {
+      let changed = false
+      const plans = { ...current.plans }
+      for (const key of [todayKey, tomorrowKey]) {
+        const items = plans[key] ?? []
+        const alreadyPlanned = new Set(items.map((task) => task.notebookTaskId).filter(Boolean))
+        const additions = current.notebook
+          .filter((task) => task.pinned && !alreadyPlanned.has(task.id))
+          .map((task) => ({
+            id: createTaskId(),
+            title: task.title,
+            emoji: task.emoji,
+            completed: false,
+            notebookTaskId: task.id,
+          }))
+        if (additions.length) {
+          plans[key] = [...items, ...additions]
+          changed = true
+        }
+      }
+      return changed ? { ...current, plans } : current
+    })
+  }, [todayKey, tomorrowKey, store.notebook])
+  function updatePlan(key: string, update: (items: PlanTask[]) => PlanTask[]) {
+    setStore((current) => ({
+      ...current,
+      plans: { ...current.plans, [key]: update(current.plans[key] ?? []) },
+    }))
+  }
+  function addNotebookTask(template: NotebookTask, targetKey = tomorrowKey) {
+    const targetTasks = store.plans[targetKey] ?? []
+    if (targetTasks.some((task) => task.notebookTaskId === template.id)) {
+      notify('Already in this plan')
+      return
+    }
+    const newPlanTask: PlanTask = {
+      id: createTaskId(),
+      title: template.title,
+      emoji: template.emoji,
+      completed: false,
+      ...(template.pinned ? { notebookTaskId: template.id } : {}),
+    }
+    setStore((current) => ({
+      ...current,
+      notebook: template.pinned
+        ? current.notebook
+        : current.notebook.filter((task) => task.id !== template.id),
+      plans: { ...current.plans, [targetKey]: [...(current.plans[targetKey] ?? []), newPlanTask] },
+    }))
+    const targetName = targetKey === todayKey ? 'today' : 'tomorrow'
+    notify(
+      template.pinned ? `Routine added to ${targetName}’s plan` : `Moved to ${targetName}’s plan`,
+    )
+  }
+  function togglePinned(task: NotebookTask) {
+    const nextPinned = !task.pinned
+    setStore((current) => ({
+      ...current,
+      notebook: current.notebook.map((item) =>
+        item.id === task.id ? { ...item, pinned: nextPinned } : item,
+      ),
+    }))
+    notify(nextPinned ? 'Pinned for each new day' : 'Unpinned from future plans')
+  }
+  function togglePlanPin(task: PlanTask) {
+    const linkedTask = task.notebookTaskId
+      ? store.notebook.find((item) => item.id === task.notebookTaskId)
+      : undefined
+    if (linkedTask?.pinned) {
+      togglePinned(linkedTask)
+      return
+    }
+    const routine: NotebookTask = {
+      ...(linkedTask ?? { id: createTaskId() }),
+      title: task.title,
+      emoji: task.emoji,
+      pinned: true,
+    }
+    setStore((current) => {
+      const notebook = current.notebook.some((item) => item.id === routine.id)
+        ? current.notebook.map((item) => (item.id === routine.id ? routine : item))
+        : [routine, ...current.notebook]
+      const plans = { ...current.plans }
+      for (const key of [todayKey, tomorrowKey]) {
+        const items = [...(plans[key] ?? [])]
+        const linkedIndex = items.findIndex((item) => item.notebookTaskId === routine.id)
+        if (linkedIndex >= 0) continue
+        const matchingIndex = items.findIndex(
+          (item) =>
+            item.title.trim().toLowerCase() === task.title.trim().toLowerCase() &&
+            item.emoji === task.emoji,
+        )
+        if (matchingIndex >= 0) {
+          items[matchingIndex] = { ...items[matchingIndex], notebookTaskId: routine.id }
+        } else {
+          items.push({ ...task, id: createTaskId(), completed: false, notebookTaskId: routine.id })
+        }
+        plans[key] = items
+      }
+      return { ...current, notebook, plans }
+    })
+    notify('Pinned for Today and every new day')
+  }
+  function removeNotebookTask(task: NotebookTask) {
+    setStore((current) => ({
+      ...current,
+      notebook: current.notebook.filter((item) => item.id !== task.id),
+      plans: {
+        ...current.plans,
+        [tomorrowKey]: (current.plans[tomorrowKey] ?? []).filter(
+          (item) => item.notebookTaskId !== task.id,
+        ),
+      },
+    }))
+    notify('Removed from your notebook')
+  }
+  function renameNotebookTask(taskId: string, title: string) {
+    setStore((current) => ({
+      ...current,
+      notebook: current.notebook.map((item) => (item.id === taskId ? { ...item, title } : item)),
+    }))
+  }
+  function reorderTask(sourceId: string, targetId: string, key: string) {
+    updatePlan(key, (items) => {
+      const sourceIndex = items.findIndex((task) => task.id === sourceId)
+      const targetIndex = items.findIndex((task) => task.id === targetId)
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return items
+      if (
+        isDailyTask(items[sourceIndex]) !== isDailyTask(items[targetIndex]) ||
+        items[sourceIndex].completed !== items[targetIndex].completed
+      )
+        return items
+      const next = [...items]
+      const [moved] = next.splice(sourceIndex, 1)
+      next.splice(targetIndex, 0, moved)
+      return next
+    })
+  }
+  function reorderNotebook(sourceId: string, targetId: string) {
+    setStore((current) => {
+      const source = current.notebook.find((task) => task.id === sourceId)
+      const target = current.notebook.find((task) => task.id === targetId)
+      if (!source || !target || source.pinned !== target.pinned || sourceId === targetId)
+        return current
+      const next = [...current.notebook]
+      const sourceIndex = next.findIndex((task) => task.id === sourceId)
+      const targetIndex = next.findIndex((task) => task.id === targetId)
+      const [moved] = next.splice(sourceIndex, 1)
+      next.splice(targetIndex, 0, moved)
+      return { ...current, notebook: next }
+    })
+  }
+  function addHistoryTaskToAllTasks(task: PlanTask, historyKey: string) {
+    const alreadyInAllTasks = store.notebook.some(
+      (item) => item.title.trim().toLocaleLowerCase() === task.title.trim().toLocaleLowerCase(),
+    )
+    const notebookTask: NotebookTask = {
+      id: createTaskId(),
+      title: task.title,
+      emoji: task.emoji,
+      pinned: false,
+    }
+    setStore((current) => {
+      const plans = { ...current.plans }
+      const remaining = (plans[historyKey] ?? []).filter((item) => item.id !== task.id)
+      if (remaining.length) plans[historyKey] = remaining
+      else delete plans[historyKey]
+      return {
+        ...current,
+        notebook: alreadyInAllTasks ? current.notebook : [notebookTask, ...current.notebook],
+        plans,
+      }
+    })
+    notify(alreadyInAllTasks ? 'Moved to All tasks' : 'Added to All tasks')
+  }
+
+  return {
+    store,
+    setStore,
+    isDailyTask,
+    updatePlan,
+    addNotebookTask,
+    togglePinned,
+    togglePlanPin,
+    removeNotebookTask,
+    renameNotebookTask,
+    reorderTask,
+    reorderNotebook,
+    addHistoryTaskToAllTasks,
+  }
+}
