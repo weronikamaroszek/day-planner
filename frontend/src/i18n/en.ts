@@ -27,6 +27,8 @@ export const en = {
     personalize: 'Personalize',
     personalizeLabel: 'Personalize colors and checkboxes',
     choosePageEmoji: 'Choose a page emoji',
+    language: 'Language',
+    languageAuto: 'Automatic',
   },
 
   account: {

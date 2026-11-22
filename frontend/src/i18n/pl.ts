@@ -27,6 +27,8 @@ export const pl: Messages = {
     personalize: 'Personalizuj',
     personalizeLabel: 'Personalizuj kolory i pola wyboru',
     choosePageEmoji: 'Wybierz emotkę strony',
+    language: 'Język',
+    languageAuto: 'Automatycznie',
   },
 
   account: {

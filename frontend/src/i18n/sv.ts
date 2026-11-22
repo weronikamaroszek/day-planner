@@ -27,6 +27,8 @@ export const sv: Messages = {
     personalize: 'Anpassa',
     personalizeLabel: 'Anpassa färger och kryssrutor',
     choosePageEmoji: 'Välj en emoji för sidan',
+    language: 'Språk',
+    languageAuto: 'Automatiskt',
   },
 
   account: {

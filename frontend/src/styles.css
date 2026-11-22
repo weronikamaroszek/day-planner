@@ -3593,6 +3593,84 @@ body,
 .mobile-account-menu {
   display: none;
 }
+/* Language: a menu in the desktop top bar, a row of buttons in the phone menu. */
+.desktop-language-control {
+  position: relative;
+}
+.language-menu {
+  min-width: 180px;
+}
+.flag {
+  display: block;
+  width: 24px;
+  height: 16px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #0000001f;
+}
+.language-button {
+  gap: 4px;
+}
+.language-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.language-flags {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.account-menu .language-flags button {
+  flex: 1;
+  padding: 8px;
+}
+.account-menu .language-flags button.selected {
+  background: var(--accent-pale);
+  outline: 1px solid var(--accent);
+}
+.mobile-language-options {
+  display: none;
+}
+@media (min-width: 761px) {
+  .topbar-tools > .desktop-language-control {
+    order: 1;
+  }
+}
+@media (max-width: 760px) {
+  .desktop-language-control {
+    display: none;
+  }
+  .mobile-language-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    flex-shrink: 0;
+    padding: 8px 14px 4px;
+  }
+  .mobile-language-options button {
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--accent-deep);
+    font: inherit;
+    font-size: 15px;
+  }
+  .mobile-language-options button:first-child {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .mobile-language-options .flag {
+    width: 30px;
+    height: 20px;
+  }
+  .mobile-language-options button.selected {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+}
 .workspace-status {
   padding: 8px 16px;
   color: #425448;

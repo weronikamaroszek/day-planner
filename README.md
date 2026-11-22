@@ -13,7 +13,7 @@ Live: [dayahead.weronikadev.com](https://dayahead.weronikadev.com) – guest mod
 - Pinned routines that are added to every new day automatically
 - Reordering by drag and drop, including touch on phones
 - Emoji per task, a personal accent colour and checkbox shape
-- **English, Polish and Swedish**, chosen from the browser's language settings
+- **English, Polish and Swedish** – taken from the browser's language settings, or picked from the flag menu in the top bar (remembered per device)
 - **Guest mode** – data stays in the browser, no account needed
 - **Accounts** – the planner and settings are saved to the server and shared between devices
 - **Sync conflict handling** – returning to the app loads newer data from other devices; if both devices changed data, the user chooses which version to keep

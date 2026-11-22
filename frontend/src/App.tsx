@@ -52,6 +52,8 @@ function App({
     }
   })
   const [toast, setToast] = useState('')
+  // Bumped when the language changes, so every component renders the new texts.
+  const [, setLanguageVersion] = useState(0)
   useEffect(() => {
     if (!toast) return
     const timeout = window.setTimeout(() => setToast(''), 2600)
@@ -152,6 +154,7 @@ function App({
           setMobileMenuOpen(false)
           setShowPersonalize(true)
         }}
+        onLanguageChange={() => setLanguageVersion((version) => version + 1)}
       />
 
       {showProfile && account.profile && (
