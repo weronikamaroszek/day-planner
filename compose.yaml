@@ -12,7 +12,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["mvn", "-B", "-Dtest=AccountDatabaseIT", "test"]
+    command: ["mvn", "-B", "-Dtest=*IT", "test"]
   backend:
     build: .
     environment:
