@@ -177,6 +177,10 @@ sudo docker compose up -d --build
 
 The deploy key in the GitHub secrets can run only one command: `authorized_keys` on the server forces it to [`deploy/update.sh`](deploy/update.sh), installed as `/usr/local/bin/day-ahead-update` and owned by root, which pulls `main` and rebuilds the app. The repository secrets are `DEPLOY_HOST`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`.
 
+## Author
+
+Weronika Maroszek – [LinkedIn](https://www.linkedin.com/in/wmaroszek/)
+
 ## Roadmap
 
 - Android app with Capacitor

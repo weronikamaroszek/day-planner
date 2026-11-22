@@ -3832,6 +3832,20 @@ body,
 .help-logo .brand-lockup {
   transform: none;
 }
+.help-about {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--accent-line);
+  font-size: var(--planner-copy-size);
+}
+.help-about p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+.help-about-links a {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
 .help-steps {
   list-style: none;
   padding: 0;

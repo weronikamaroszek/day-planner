@@ -167,6 +167,9 @@ export const pl: Messages = {
   help: {
     title: 'Jak korzystać',
     close: 'Zamknij pomoc',
+    about:
+      'Uwielbiam planować i porządkować myśli w kreatywny sposób. Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie.',
+    code: 'Kod na GitHubie',
     guestData: {
       title: 'Twoje dane',
       body: 'Jako gość zapisujesz plany tylko w tej przeglądarce. Nie pojawią się na innych urządzeniach, a wyczyszczenie danych przeglądarki je usunie.',

@@ -63,6 +63,27 @@ export function HelpDialog({
               </li>
             ))}
           </ul>
+          <footer className="help-about">
+            <strong>Weronika Maroszek</strong>
+            <p>{t.help.about}</p>
+            <p className="help-about-links">
+              <a
+                href="https://www.linkedin.com/in/wmaroszek/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinkedIn
+              </a>
+              <span aria-hidden="true"> · </span>
+              <a
+                href="https://github.com/weronikamaroszek/day-planner"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.help.code}
+              </a>
+            </p>
+          </footer>
         </div>
       </div>
     </dialog>
