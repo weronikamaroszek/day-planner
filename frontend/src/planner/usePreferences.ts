@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react'
+import type { PlannerStorage } from '../plannerStorage.js'
+import {
+  DEFAULT_ACCENT,
+  FAVORITE_PALETTES_KEY,
+  PAGE_EMOJI_KEY,
+  SHAPE_KEY,
+  THEME_KEY,
+  defaultPageEmojis,
+} from './constants'
+import type { CheckShape, EmojiPage, Palette } from './types'
+
+/**
+ * The look-and-feel settings from Personalize. Each one is read from storage
+ * on start and written back whenever it changes, so it survives a reload.
+ * For a guest the storage is this browser; for an account it is synced to the server.
+ */
+export function usePreferences(storage: PlannerStorage) {
+  const [mobileTextSize, setMobileTextSize] = useState<'small' | 'medium' | 'large'>(() => {
+    try {
+      const saved = storage.getItem('day-ahead-mobile-text-size')
+      return saved === 'small' || saved === 'medium' ? saved : 'large'
+    } catch {
+      return 'large'
+    }
+  })
+  useEffect(() => {
+    storage.setItem('day-ahead-mobile-text-size', mobileTextSize)
+  }, [storage, mobileTextSize])
+  const [defaultTaskEmoji, setDefaultTaskEmoji] = useState(() => {
+    try {
+      return storage.getItem('day-ahead-default-task-emoji') || '🌱'
+    } catch {
+      return '🌱'
+    }
+  })
+  useEffect(() => {
+    storage.setItem('day-ahead-default-task-emoji', defaultTaskEmoji)
+  }, [storage, defaultTaskEmoji])
+  const [accent, setAccent] = useState(() => {
+    try {
+      return storage.getItem(THEME_KEY) ?? DEFAULT_ACCENT
+    } catch {
+      return DEFAULT_ACCENT
+    }
+  })
+  // Until a colour is chosen in Personalize, the background stays neutral cream.
+  const [colorChosen, setColorChosen] = useState(() => {
+    try {
+      return storage.getItem(THEME_KEY) !== null
+    } catch {
+      return false
+    }
+  })
+  const chooseAccent = (color: string) => {
+    setAccent(color)
+    setColorChosen(true)
+  }
+  const [favoritePalettes, setFavoritePalettes] = useState<Palette[]>(() => {
+    try {
+      const saved = JSON.parse(storage.getItem(FAVORITE_PALETTES_KEY) ?? '[]') as Palette[]
+      return Array.isArray(saved)
+        ? saved.filter(
+            (item) => typeof item?.name === 'string' && /^#[0-9a-f]{6}$/i.test(item.color),
+          )
+        : []
+    } catch {
+      return []
+    }
+  })
+  const [hiddenPaletteNames, setHiddenPaletteNames] = useState<string[]>(() => {
+    try {
+      const saved: unknown = JSON.parse(storage.getItem('day-ahead-hidden-palettes') ?? '[]')
+      return Array.isArray(saved)
+        ? saved.filter((name): name is string => typeof name === 'string')
+        : []
+    } catch {
+      return []
+    }
+  })
+  useEffect(() => {
+    storage.setItem('day-ahead-hidden-palettes', JSON.stringify(hiddenPaletteNames))
+  }, [storage, hiddenPaletteNames])
+  const [pageEmojis, setPageEmojis] = useState<Record<EmojiPage, string>>(() => {
+    try {
+      return { ...defaultPageEmojis, ...JSON.parse(storage.getItem(PAGE_EMOJI_KEY) ?? '{}') }
+    } catch {
+      return defaultPageEmojis
+    }
+  })
+  const [checkShape, setCheckShape] = useState<CheckShape>(() => {
+    try {
+      const saved = storage.getItem(SHAPE_KEY)
+      return saved === 'square' || saved === 'rounded' || saved === 'diamond' ? saved : 'circle'
+    } catch {
+      return 'circle'
+    }
+  })
+  useEffect(() => {
+    if (colorChosen) storage.setItem(THEME_KEY, accent)
+  }, [storage, accent, colorChosen])
+  useEffect(() => {
+    storage.setItem(FAVORITE_PALETTES_KEY, JSON.stringify(favoritePalettes))
+  }, [storage, favoritePalettes])
+  useEffect(() => {
+    storage.setItem(PAGE_EMOJI_KEY, JSON.stringify(pageEmojis))
+  }, [storage, pageEmojis])
+  useEffect(() => {
+    storage.setItem(SHAPE_KEY, checkShape)
+  }, [storage, checkShape])
+
+  return {
+    mobileTextSize,
+    setMobileTextSize,
+    defaultTaskEmoji,
+    setDefaultTaskEmoji,
+    accent,
+    colorChosen,
+    chooseAccent,
+    favoritePalettes,
+    setFavoritePalettes,
+    hiddenPaletteNames,
+    setHiddenPaletteNames,
+    pageEmojis,
+    setPageEmojis,
+    checkShape,
+    setCheckShape,
+  }
+}

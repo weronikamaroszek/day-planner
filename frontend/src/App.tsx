@@ -17,26 +17,14 @@ import { NotebookRow } from './components/NotebookRow'
 import { PersonalizeDialog } from './components/PersonalizeDialog'
 import { QuickAdd } from './components/QuickAdd'
 import { TaskRow } from './components/TaskRow'
-import {
-  DEFAULT_ACCENT,
-  FAVORITE_PALETTES_KEY,
-  HELP_SEEN_KEY,
-  PAGE_EMOJI_KEY,
-  SHAPE_KEY,
-  STORAGE_KEY,
-  THEME_KEY,
-  defaultPageEmojis,
-  navItems,
-  palettes,
-} from './planner/constants'
+import { HELP_SEEN_KEY, STORAGE_KEY, navItems, palettes } from './planner/constants'
 import { prettyDate } from './planner/prettyDate'
 import { createTaskId, readStore } from './planner/store'
+import { usePreferences } from './planner/usePreferences'
 import type {
-  CheckShape,
   ComposerTarget,
   EmojiPage,
   NotebookTask,
-  Palette,
   PlanTask,
   Store,
   View,
@@ -53,34 +41,29 @@ function App({
   onSessionChanged?: () => void
   beforeSignOut?: () => Promise<boolean>
 }) {
-  const guestStorage = storage
   const [view, setView] = useState<View>('today')
-  const [mobileTextSize, setMobileTextSize] = useState<'small' | 'medium' | 'large'>(() => {
-    try {
-      const saved = storage.getItem('day-ahead-mobile-text-size')
-      return saved === 'small' || saved === 'medium' ? saved : 'large'
-    } catch {
-      return 'large'
-    }
-  })
-  useEffect(() => {
-    storage.setItem('day-ahead-mobile-text-size', mobileTextSize)
-  }, [storage, mobileTextSize])
+  const {
+    mobileTextSize,
+    setMobileTextSize,
+    defaultTaskEmoji,
+    setDefaultTaskEmoji,
+    accent,
+    colorChosen,
+    chooseAccent,
+    favoritePalettes,
+    setFavoritePalettes,
+    hiddenPaletteNames,
+    setHiddenPaletteNames,
+    pageEmojis,
+    setPageEmojis,
+    checkShape,
+    setCheckShape,
+  } = usePreferences(storage)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [store, setStore] = useState<Store>(() => readStore(storage))
   const [composerTarget, setComposerTarget] = useState<ComposerTarget | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [newTask, setNewTask] = useState('')
-  const [defaultTaskEmoji, setDefaultTaskEmoji] = useState(() => {
-    try {
-      return guestStorage.getItem('day-ahead-default-task-emoji') || '🌱'
-    } catch {
-      return '🌱'
-    }
-  })
-  useEffect(() => {
-    guestStorage.setItem('day-ahead-default-task-emoji', defaultTaskEmoji)
-  }, [defaultTaskEmoji])
   const [newEmoji, setNewEmoji] = useState(defaultTaskEmoji)
   const [pinOnSave, setPinOnSave] = useState(false)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
@@ -164,67 +147,8 @@ function App({
   const [showNotebookPicker, setShowNotebookPicker] = useState(false)
   const [showCompleted, setShowCompleted] = useState(true)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
-  const [accent, setAccent] = useState(() => {
-    try {
-      return guestStorage.getItem(THEME_KEY) ?? DEFAULT_ACCENT
-    } catch {
-      return DEFAULT_ACCENT
-    }
-  })
-  // Until a colour is chosen in Personalize, the background stays neutral cream.
-  const [colorChosen, setColorChosen] = useState(() => {
-    try {
-      return guestStorage.getItem(THEME_KEY) !== null
-    } catch {
-      return false
-    }
-  })
-  const chooseAccent = (color: string) => {
-    setAccent(color)
-    setColorChosen(true)
-  }
-  const [favoritePalettes, setFavoritePalettes] = useState<Palette[]>(() => {
-    try {
-      const saved = JSON.parse(guestStorage.getItem(FAVORITE_PALETTES_KEY) ?? '[]') as Palette[]
-      return Array.isArray(saved)
-        ? saved.filter(
-            (item) => typeof item?.name === 'string' && /^#[0-9a-f]{6}$/i.test(item.color),
-          )
-        : []
-    } catch {
-      return []
-    }
-  })
-  const [hiddenPaletteNames, setHiddenPaletteNames] = useState<string[]>(() => {
-    try {
-      const saved: unknown = JSON.parse(guestStorage.getItem('day-ahead-hidden-palettes') ?? '[]')
-      return Array.isArray(saved)
-        ? saved.filter((name): name is string => typeof name === 'string')
-        : []
-    } catch {
-      return []
-    }
-  })
-  useEffect(() => {
-    guestStorage.setItem('day-ahead-hidden-palettes', JSON.stringify(hiddenPaletteNames))
-  }, [hiddenPaletteNames])
   const [favoriteColorName, setFavoriteColorName] = useState('')
-  const [pageEmojis, setPageEmojis] = useState<Record<EmojiPage, string>>(() => {
-    try {
-      return { ...defaultPageEmojis, ...JSON.parse(guestStorage.getItem(PAGE_EMOJI_KEY) ?? '{}') }
-    } catch {
-      return defaultPageEmojis
-    }
-  })
   const [emojiPickerFor, setEmojiPickerFor] = useState<EmojiPage | null>(null)
-  const [checkShape, setCheckShape] = useState<CheckShape>(() => {
-    try {
-      const saved = guestStorage.getItem(SHAPE_KEY)
-      return saved === 'square' || saved === 'rounded' || saved === 'diamond' ? saved : 'circle'
-    } catch {
-      return 'circle'
-    }
-  })
   const [toast, setToast] = useState('')
   const [historyDate, setHistoryDate] = useState<string | null>(null)
   const [today, setToday] = useState(() => new Date())
@@ -278,20 +202,8 @@ function App({
   )
 
   useEffect(() => {
-    guestStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+    storage.setItem(STORAGE_KEY, JSON.stringify(store))
   }, [store])
-  useEffect(() => {
-    if (colorChosen) guestStorage.setItem(THEME_KEY, accent)
-  }, [accent, colorChosen])
-  useEffect(() => {
-    guestStorage.setItem(FAVORITE_PALETTES_KEY, JSON.stringify(favoritePalettes))
-  }, [favoritePalettes])
-  useEffect(() => {
-    guestStorage.setItem(PAGE_EMOJI_KEY, JSON.stringify(pageEmojis))
-  }, [pageEmojis])
-  useEffect(() => {
-    guestStorage.setItem(SHAPE_KEY, checkShape)
-  }, [checkShape])
   useEffect(() => {
     const now = new Date()
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
