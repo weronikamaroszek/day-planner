@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { PlannerStorage } from '../plannerStorage.js'
+import type { PlannerStorage } from './plannerStorage'
 import {
   DEFAULT_ACCENT,
   FAVORITE_PALETTES_KEY,

@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { AccountButton, AccountMenu } from '../account/AccountMenu'
-import type { Profile } from '../ProfileDialog'
+import type { Profile } from '../account/ProfileDialog'
 import { navItems } from '../planner/constants'
-import { prettyDate } from '../planner/prettyDate'
+import { prettyDate } from '../planner/dates'
 import type { EmojiPage, View } from '../planner/types'
 import { BrandMark } from './BrandMark'
 

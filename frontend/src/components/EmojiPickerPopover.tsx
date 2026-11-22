@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { AnchoredEmojiPopover } from '../AnchoredEmojiPopover'
+import { AnchoredEmojiPopover } from './AnchoredEmojiPopover'
 import { EmojiPicker } from './EmojiPicker'
 
 /** An emoji picker that opens next to the button placed just before it. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { dateKey } from '../dates.js'
+import { dateKey } from './dates'
 
 /**
  * Today's date that stays correct while the app is open: it moves on at midnight,

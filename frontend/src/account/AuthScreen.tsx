@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { csrfHeaders } from './csrf'
 
 export type AuthMode = 'login' | 'register'
 
@@ -48,13 +49,10 @@ export function AuthScreen({
     setBusy(true)
     setSuccess(false)
     try {
-      const response = await fetch('/api/csrf', { credentials: 'same-origin' })
-      if (!response.ok) throw new Error('csrf')
-      const csrf = (await response.json()) as { headerName: string; token: string }
       const result = await fetch('/api/logout', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { [csrf.headerName]: csrf.token },
+        headers: await csrfHeaders(),
       })
       if (!result.ok) throw new Error('logout')
       setSignedIn(false)
@@ -79,13 +77,10 @@ export function AuthScreen({
     setBusy(true)
     setMessage('')
     try {
-      const csrfResponse = await fetch('/api/csrf', { credentials: 'same-origin' })
-      if (!csrfResponse.ok) throw new Error('csrf')
-      const csrf = (await csrfResponse.json()) as { headerName: string; token: string }
       const response = await fetch(register ? '/api/accounts' : '/api/login', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+        headers: { 'Content-Type': 'application/json', ...(await csrfHeaders()) },
         body: JSON.stringify({ email: data.get('email'), password: data.get('password') }),
       })
       if (response.ok) {

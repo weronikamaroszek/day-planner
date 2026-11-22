@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { csrfHeaders, type Profile } from '../ProfileDialog'
+import { csrfHeaders } from './csrf'
+import type { Profile } from './ProfileDialog'
 
 type AccountOptions = {
   /** Saves pending changes; returns false if they could not be saved. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, dateKey } from '../src/dates.js'
+import { addDays, dateKey } from '../src/planner/dates.ts'
 
 test('a plan for tomorrow is selected as today on the next day', () => {
   for (const [year, month, day] of [

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { resolveTaskEmoji } from '../taskEmoji.js'
+import { resolveTaskEmoji } from '../planner/taskEmoji'
 import type { ComposerTarget, NotebookTask, PlanTask } from '../planner/types'
 import { EmojiPickerPopover } from './EmojiPickerPopover'
 

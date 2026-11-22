@@ -3,10 +3,10 @@ import { CompletedGroup } from '../components/CompletedGroup'
 import { EmptyState } from '../components/EmptyState'
 import { QuickAdd } from '../components/QuickAdd'
 import { TaskRow } from '../components/TaskRow'
-import { prettyDate } from '../planner/prettyDate'
+import { prettyDate } from '../planner/dates'
 import type { PlanTask } from '../planner/types'
 import type { Planner } from '../planner/usePlannerStore'
-import { resolveTaskEmoji } from '../taskEmoji.js'
+import { resolveTaskEmoji } from '../planner/taskEmoji'
 
 /** The plan for one day (Today or Tomorrow), with a picker for "All tasks" items. */
 export function PlanPage({

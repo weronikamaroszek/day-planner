@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { PlannerStorage } from '../plannerStorage.js'
+import type { PlannerStorage } from './plannerStorage'
 import { STORAGE_KEY } from './constants'
-import { syncTaskEmoji } from '../taskEmoji.js'
+import { syncTaskEmoji } from './taskEmoji'
 import { createTaskId, readStore } from './store'
 import type { NotebookTask, PlanTask, Store } from './types'
 

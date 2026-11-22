@@ -1,14 +1,8 @@
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { Suspense, useState, type FormEvent } from 'react'
+import { EmojiPicker } from '../components/EmojiPicker'
+import { csrfHeaders } from './csrf'
 
 export type Profile = { name: string; avatar: string }
-const EmojiPicker = lazy(() => import('emoji-picker-react'))
-
-export async function csrfHeaders(): Promise<Record<string, string>> {
-  const response = await fetch('/api/csrf', { credentials: 'same-origin' })
-  if (!response.ok) throw new Error('CSRF unavailable')
-  const csrf = (await response.json()) as { headerName: string; token: string }
-  return { [csrf.headerName]: csrf.token }
-}
 
 export function ProfileDialog({
   profile,

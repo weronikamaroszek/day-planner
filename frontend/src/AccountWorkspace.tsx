@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import App from './App'
-import { guestStorage, type PlannerStorage } from './plannerStorage.js'
-import { csrfHeaders } from './ProfileDialog'
-import { loadAccountPlanner } from './accountPlanner.js'
+import { guestStorage, type PlannerStorage } from './planner/plannerStorage'
+import { csrfHeaders } from './account/csrf'
+import { loadAccountPlanner } from './account/accountPlanner'
 
 type Workspace = { id: string; storage: PlannerStorage; flush: () => Promise<boolean> }
 

@@ -1,5 +1,5 @@
-import { dateKey } from '../dates.js'
-import { prettyDate } from '../planner/prettyDate'
+import { dateKey } from '../planner/dates'
+import { prettyDate } from '../planner/dates'
 
 export function HistoryCalendar({
   month,

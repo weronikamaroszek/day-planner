@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { loadAccountPlanner } from '../src/accountPlanner.js'
+import { loadAccountPlanner } from '../src/account/accountPlanner.ts'
 
 const reply = (value) => ({ ok: true, json: async () => value })
 const planner = { notebook: [], plans: {}, settings: {}, revision: 0 }

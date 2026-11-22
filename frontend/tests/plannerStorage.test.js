@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createPlannerStorage } from '../src/plannerStorage.js'
+import { createPlannerStorage } from '../src/planner/plannerStorage.ts'
 
 test('guest data and settings survive writes from two distinct accounts', () => {
   const data = new Map([

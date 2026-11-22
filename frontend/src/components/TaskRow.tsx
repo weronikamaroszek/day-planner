@@ -1,4 +1,4 @@
-import { resolveTaskEmoji } from '../taskEmoji.js'
+import { resolveTaskEmoji } from '../planner/taskEmoji'
 import type { PlanTask } from '../planner/types'
 import { EditableTaskTitle } from './EditableTaskTitle'
 import { TaskDragHandle } from './TaskDragHandle'

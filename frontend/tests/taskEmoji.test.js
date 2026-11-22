@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { syncTaskEmoji, resolveTaskEmoji } from '../src/taskEmoji.js'
+import { syncTaskEmoji, resolveTaskEmoji } from '../src/planner/taskEmoji.ts'
 
 test('editing a linked emoji updates Pinned and active plans without rewriting history or other tasks', () => {
   const linked = { id: 'plan', notebookTaskId: 'routine', emoji: '🌱', completed: true }

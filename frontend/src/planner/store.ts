@@ -1,4 +1,4 @@
-import type { PlannerStorage } from '../plannerStorage.js'
+import type { PlannerStorage } from './plannerStorage'
 import { STORAGE_KEY } from './constants'
 import type { Store } from './types'
 

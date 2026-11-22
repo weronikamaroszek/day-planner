@@ -1,4 +1,4 @@
-import type { Profile } from '../ProfileDialog'
+import type { Profile } from './ProfileDialog'
 
 /** "Sign in" for guests, or "Hello, name ▾" that opens the account menu. */
 export function AccountButton({
