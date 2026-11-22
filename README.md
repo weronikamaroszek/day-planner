@@ -19,7 +19,7 @@ Day Ahead is a full-stack daily planner. In the evening you pick tasks for tomor
 
 | Layer | Technologies |
 |---|---|
-| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Spring Session JDBC |
+| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring JDBC (JdbcTemplate), Spring Session JDBC |
 | Database | PostgreSQL, Flyway migrations |
 | Frontend | React 19, TypeScript, Vite |
 | Infrastructure | Docker (multi-stage build), Docker Compose |
