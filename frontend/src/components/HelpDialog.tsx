@@ -14,6 +14,7 @@ export function HelpDialog({
   onLanguageChange: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
@@ -23,6 +24,11 @@ export function HelpDialog({
       className="help-dialog"
       aria-labelledby="help-title"
       onClose={onClose}
+      // Only the list scrolls; a wheel or touchpad gesture over the heading scrolls the list too.
+      onWheel={(event) => {
+        if (body.current && !body.current.contains(event.target as Node))
+          body.current.scrollBy({ top: event.deltaY })
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close()
       }}
@@ -44,7 +50,7 @@ export function HelpDialog({
             ×
           </button>
         </div>
-        <div className="help-body">
+        <div className="help-body" ref={body}>
           <ul className="help-steps">
             {[
               // "Tomorrow" explains the main idea, so it stays first; the guest note comes second.
@@ -64,7 +70,9 @@ export function HelpDialog({
             ))}
           </ul>
           <footer className="help-about">
-            <h3>{t.help.aboutTitle}</h3>
+            <h3>
+              <span aria-hidden="true">👋</span> {t.help.aboutTitle}
+            </h3>
             <p>{t.help.about}</p>
             <p className="help-about-links">
               {t.help.contact}{' '}

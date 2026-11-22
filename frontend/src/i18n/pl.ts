@@ -168,8 +168,8 @@ export const pl: Messages = {
     close: 'Zamknij pomoc',
     aboutTitle: 'O mnie',
     about:
-      'Cześć, jestem Weronika! Uwielbiam planować i porządkować myśli w kreatywny sposób. Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie.',
-    contact: 'Chcesz się ze mną skontaktować? Napisz do mnie na LinkedInie:',
+      'Cześć, jestem Weronika! Uwielbiam planować i porządkować myśli w kreatywny sposób ✨ Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie 🌱',
+    contact: 'Masz pomysł, uwagę albo wskazówkę do aplikacji? 💡 Napisz do mnie na LinkedInie:',
     guestData: {
       title: 'Twoje dane',
       body: 'Jako gość zapisujesz plany tylko w tej przeglądarce. Nie pojawią się na innych urządzeniach, a wyczyszczenie danych przeglądarki je usunie.',
