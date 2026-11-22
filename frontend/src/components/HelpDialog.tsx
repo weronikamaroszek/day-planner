@@ -46,19 +46,22 @@ export function HelpDialog({
         </div>
         <div className="help-body">
           <ul className="help-steps">
-            {[...(isGuest ? [{ emoji: '💾', ...t.help.guestData }] : []), ...t.help.steps].map(
-              (step) => (
-                <li key={step.title}>
-                  <span className="help-step-emoji" aria-hidden="true">
-                    {step.emoji}
-                  </span>
-                  <div>
-                    <strong>{step.title}</strong>
-                    <p>{step.body}</p>
-                  </div>
-                </li>
-              ),
-            )}
+            {[
+              // "Tomorrow" explains the main idea, so it stays first; the guest note comes second.
+              t.help.steps[0],
+              ...(isGuest ? [{ emoji: '💾', ...t.help.guestData }] : []),
+              ...t.help.steps.slice(1),
+            ].map((step) => (
+              <li key={step.title}>
+                <span className="help-step-emoji" aria-hidden="true">
+                  {step.emoji}
+                </span>
+                <div>
+                  <strong>{step.title}</strong>
+                  <p>{step.body}</p>
+                </div>
+              </li>
+            ))}
           </ul>
         </div>
       </div>
