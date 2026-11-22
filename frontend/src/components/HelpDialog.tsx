@@ -3,6 +3,15 @@ import { BrandMark } from './BrandMark'
 import { LanguageFlags } from './LanguageMenu'
 import { t } from '../i18n'
 
+// The app name stands out in bold wherever it appears in a sentence.
+function withAppName(text: string) {
+  return text
+    .split('Day Ahead')
+    .flatMap((part, index) =>
+      index === 0 ? [part] : [<strong key={index}>Day Ahead</strong>, part],
+    )
+}
+
 export function HelpDialog({
   onClose,
   onLanguageChange,
@@ -73,7 +82,7 @@ export function HelpDialog({
             <p>
               {t.help.about.map((line) => (
                 <span className="help-about-line" key={line}>
-                  {line}
+                  {withAppName(line)}
                 </span>
               ))}
             </p>
