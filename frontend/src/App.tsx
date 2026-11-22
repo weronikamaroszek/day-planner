@@ -126,10 +126,12 @@ const navItems: { id: View; label: string }[] = [
 
 function App({
   storage = guestStorage,
+  isGuest = true,
   onSessionChanged,
   beforeSignOut,
 }: {
   storage?: PlannerStorage
+  isGuest?: boolean
   onSessionChanged?: () => void
   beforeSignOut?: () => Promise<boolean>
 }) {
@@ -1435,6 +1437,7 @@ function App({
       )}
       {showHelp && (
         <HelpDialog
+          isGuest={isGuest}
           onClose={() => {
             setShowHelp(false)
             try {
@@ -1771,7 +1774,13 @@ function PersonalizeDialog({ onClose, children }: { onClose: () => void; childre
 
 const HELP_SEEN_KEY = 'day-ahead-help-seen'
 
-function HelpDialog({ onClose }: { onClose: () => void }) {
+const guestStorageHelpStep = [
+  '💾',
+  'Your data',
+  'As a guest, your plans are saved only in this browser. They do not appear on other devices, and clearing browser data deletes them.',
+]
+
+function HelpDialog({ isGuest, onClose }: { isGuest: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
@@ -1805,6 +1814,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
         <div className="help-body">
           <ul className="help-steps">
             {[
+              ...(isGuest ? [guestStorageHelpStep] : []),
               [
                 '🌇',
                 'Tomorrow',
