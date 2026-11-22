@@ -2,6 +2,7 @@ import { resolveTaskEmoji } from '../planner/taskEmoji'
 import type { PlanTask } from '../planner/types'
 import { EditableTaskTitle } from './EditableTaskTitle'
 import { TaskDragHandle } from './TaskDragHandle'
+import { t } from '../i18n'
 
 export function TaskRow({
   defaultEmoji,
@@ -72,7 +73,7 @@ export function TaskRow({
       )}
       <button
         className={'check-button ' + (task.completed ? 'checked' : '')}
-        aria-label={task.completed ? 'Mark as not done' : 'Mark as done'}
+        aria-label={task.completed ? t.task.markNotDone : t.task.markDone}
         onClick={onToggle}
         disabled={history}
       >
@@ -82,8 +83,8 @@ export function TaskRow({
         <button
           type="button"
           className={'task-emoji-edit'}
-          aria-label={task.emoji ? 'Change task emoji' : 'Add task emoji'}
-          title={task.emoji ? 'Change emoji' : 'Add emoji'}
+          aria-label={task.emoji ? t.task.changeEmoji : t.task.addEmoji}
+          title={task.emoji ? t.task.changeEmojiShort : t.task.addEmojiShort}
           onClick={onEdit}
         >
           {resolveTaskEmoji(task.emoji, defaultEmoji)}
@@ -92,10 +93,10 @@ export function TaskRow({
       <EditableTaskTitle title={task.title} onRename={history ? undefined : onRename} />
       {history ? (
         <>
-          {task.completed && <span className="history-status status-done">Done</span>}
+          {task.completed && <span className="history-status status-done">{t.task.done}</span>}
           {!task.completed && (
             <button className="restore-button" onClick={onRestore}>
-              Add to All tasks <span>+</span>
+              {t.task.addToAllTasks} <span>+</span>
             </button>
           )}
         </>
@@ -104,8 +105,8 @@ export function TaskRow({
           {onTogglePin && (
             <button
               className={'pin-task-button ' + (isPinned ? 'is-pinned' : '')}
-              aria-label={isPinned ? 'Unpin daily routine' : 'Pin for every day'}
-              title={isPinned ? 'Unpin daily routine' : 'Pin for every day'}
+              aria-label={isPinned ? t.task.unpin : t.task.pin}
+              title={isPinned ? t.task.unpin : t.task.pin}
               onClick={onTogglePin}
             >
               📍
@@ -113,8 +114,8 @@ export function TaskRow({
           )}
           <button
             className="delete-task-button"
-            aria-label={'Remove ' + task.title}
-            title="Delete task"
+            aria-label={t.task.remove(task.title)}
+            title={t.task.deleteTask}
             onClick={onDelete}
           >
             ×

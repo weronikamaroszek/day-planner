@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { PlanTask } from '../planner/types'
+import { t } from '../i18n'
 
 export function CompletedGroup({
   tasks,
@@ -16,9 +17,7 @@ export function CompletedGroup({
     <div className="completed-group">
       <button className="completed-toggle" aria-expanded={open} onClick={onToggle}>
         <span className={'completed-chevron ' + (open ? 'open' : '')}>›</span>
-        <span>
-          {tasks.length} completed {tasks.length === 1 ? 'item' : 'items'}
-        </span>
+        <span>{t.task.completedCount(tasks.length)}</span>
       </button>
       {open && <div className="task-list completed-list">{tasks.map(renderTask)}</div>}
     </div>

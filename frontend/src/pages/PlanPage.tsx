@@ -3,10 +3,10 @@ import { CompletedGroup } from '../components/CompletedGroup'
 import { EmptyState } from '../components/EmptyState'
 import { QuickAdd } from '../components/QuickAdd'
 import { TaskRow } from '../components/TaskRow'
-import { prettyDate } from '../planner/dates'
 import type { PlanTask } from '../planner/types'
 import type { Planner } from '../planner/usePlannerStore'
 import { resolveTaskEmoji } from '../planner/taskEmoji'
+import { formatDate, t } from '../i18n'
 
 /** The plan for one day (Today or Tomorrow), with a picker for "All tasks" items. */
 export function PlanPage({
@@ -60,22 +60,20 @@ export function PlanPage({
       <div className="section-title-row">
         <div>
           <span className="section-hint">
-            {prettyDate(date)} <span className="muted-separator">·</span> {tasks.length}{' '}
-            {tasks.length === 1 ? 'item' : 'items'}
+            {formatDate(date)} <span className="muted-separator">·</span>{' '}
+            {t.plan.itemCount(tasks.length)}
           </span>
         </div>
         <span className="simple-progress">
-          {completedTasks.length}/{tasks.length} done
+          {t.plan.progress(completedTasks.length, tasks.length)}
         </span>
       </div>
-      <div className="task-scroll" role="region" aria-label="Planned tasks" tabIndex={0}>
+      <div className="task-scroll" role="region" aria-label={t.plan.regionLabel} tabIndex={0}>
         {openTasks.length > 0 && <div className="task-list">{openTasks.map(renderTask)}</div>}
         {tasks.length === 0 && (
           <EmptyState
-            title="Nothing planned yet"
-            body={
-              isToday ? 'Your plan will show up here.' : 'Choose a task below or add a new one.'
-            }
+            title={t.plan.emptyTitle}
+            body={isToday ? t.plan.emptyToday : t.plan.emptyTomorrow}
           />
         )}
         <QuickAdd onSubmit={(title) => planner.addPlanTask(dayKey, title)} />
@@ -96,8 +94,8 @@ export function PlanPage({
         >
           <span aria-hidden="true">{showNotebookPicker ? '−' : '+'}</span>
           <span className="choose-notebook-label">
-            {showNotebookPicker ? 'Close' : 'Choose from'}{' '}
-            <span aria-hidden="true">{notebookEmoji}</span> All tasks
+            {showNotebookPicker ? t.plan.closePicker : t.plan.chooseFrom}{' '}
+            <span aria-hidden="true">{notebookEmoji}</span> {t.plan.allTasks}
           </span>
         </button>
         {showNotebookPicker && (
@@ -111,12 +109,12 @@ export function PlanPage({
                     className="plan-button"
                     onClick={() => planner.addNotebookTask(task, dayKey)}
                   >
-                    Add to plan <span>+</span>
+                    {t.plan.addToPlan} <span>+</span>
                   </button>
                 </div>
               ))
             ) : (
-              <p className="picker-empty">No unplanned tasks. Add one in All tasks.</p>
+              <p className="picker-empty">{t.plan.pickerEmpty}</p>
             )}
           </div>
         )}

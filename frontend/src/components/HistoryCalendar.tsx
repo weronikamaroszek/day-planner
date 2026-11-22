@@ -1,5 +1,5 @@
 import { dateKey } from '../planner/dates'
-import { prettyDate } from '../planner/dates'
+import { formatDate, t } from '../i18n'
 
 export function HistoryCalendar({
   month,
@@ -24,26 +24,26 @@ export function HistoryCalendar({
   const changeMonth = (step: number) =>
     onMonthChange(dateKey(new Date(year, monthNumber - 1 + step, 1)).slice(0, 7))
   return (
-    <div className="history-list history-calendar" aria-label="Saved plans calendar">
+    <div className="history-list history-calendar" aria-label={t.history.calendarLabel}>
       <div className="calendar-toolbar">
-        <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)}>
+        <button type="button" aria-label={t.history.previousMonth} onClick={() => changeMonth(-1)}>
           &lsaquo;
         </button>
         <input
           type="month"
-          aria-label="Choose history month"
+          aria-label={t.history.chooseMonth}
           value={month}
           onInput={(event) => {
             if (/^\d{4}-\d{2}$/.test(event.currentTarget.value))
               onMonthChange(event.currentTarget.value)
           }}
         />
-        <button type="button" aria-label="Next month" onClick={() => changeMonth(1)}>
+        <button type="button" aria-label={t.history.nextMonth} onClick={() => changeMonth(1)}>
           &rsaquo;
         </button>
       </div>
       <div className="calendar-grid">
-        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day) => (
+        {t.history.weekdays.map((day) => (
           <span className="calendar-weekday" key={day}>
             {day}
           </span>
@@ -66,13 +66,14 @@ export function HistoryCalendar({
               disabled={!saved}
               aria-pressed={selectedDate === key}
               aria-current={key === todayKey ? 'date' : undefined}
-              aria-label={
-                prettyDate(new Date(year, monthNumber - 1, index + 1), {
+              aria-label={t.history.dayLabel(
+                formatDate(new Date(year, monthNumber - 1, index + 1), {
                   month: 'long',
                   day: 'numeric',
                   year: 'numeric',
-                }) + (saved ? ', saved plan' : ', no saved plan')
-              }
+                }),
+                saved,
+              )}
               onClick={() => onSelect(key)}
             >
               {index + 1}
@@ -82,7 +83,7 @@ export function HistoryCalendar({
       </div>
       <p className="calendar-legend">
         <span aria-hidden="true" />
-        Days with a saved plan
+        {t.history.legend}
       </p>
     </div>
   )

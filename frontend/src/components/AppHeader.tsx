@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { AccountButton, AccountMenu } from '../account/AccountMenu'
 import type { Profile } from '../account/ProfileDialog'
 import { navItems } from '../planner/constants'
-import { prettyDate } from '../planner/dates'
 import type { EmojiPage, View } from '../planner/types'
 import { BrandMark } from './BrandMark'
+import { formatDate, t } from '../i18n'
 
 type HeaderAccount = {
   profile: Profile | null
@@ -64,7 +64,7 @@ export function AppHeader({
     }
   }, [menuOpen, onMenuOpenChange])
 
-  const shortDate = prettyDate(today, { weekday: 'short', month: 'short', day: 'numeric' })
+  const shortDate = formatDate(today, { weekday: 'short', month: 'short', day: 'numeric' })
   const showAccountMenu = account.menuOpen && account.profile
 
   return (
@@ -73,7 +73,7 @@ export function AppHeader({
         <button
           className="mobile-menu-toggle"
           type="button"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-label={menuOpen ? t.header.closeMenu : t.header.openMenu}
           aria-expanded={menuOpen}
           aria-controls="main-navigation"
           onClick={() => onMenuOpenChange(!menuOpen)}
@@ -96,14 +96,18 @@ export function AppHeader({
         <nav
           className={'main-nav ' + (menuOpen ? 'mobile-menu-open' : '')}
           id="main-navigation"
-          aria-label="Main navigation"
+          aria-label={t.header.mainNavigation}
         >
           <div className="mobile-drawer-heading">
             <div className="drawer-date">
               <span aria-hidden="true">☼</span>
               {shortDate}
             </div>
-            <button type="button" aria-label="Close menu" onClick={() => onMenuOpenChange(false)}>
+            <button
+              type="button"
+              aria-label={t.header.closeMenu}
+              onClick={() => onMenuOpenChange(false)}
+            >
               ×
             </button>
           </div>
@@ -114,7 +118,7 @@ export function AppHeader({
               aria-haspopup="dialog"
               onClick={onOpenHelp}
             >
-              <span aria-hidden="true">💡</span> About &amp; help
+              <span aria-hidden="true">💡</span> {t.header.help}
             </button>
             <div className="desktop-account-control">
               <AccountButton
@@ -136,11 +140,11 @@ export function AppHeader({
               <button
                 className="color-button"
                 aria-expanded={personalizeOpen}
-                aria-label="Personalize colors and checkboxes"
+                aria-label={t.header.personalizeLabel}
                 onClick={onOpenPersonalize}
               >
                 <span className="color-button-dot" style={{ background: accent }} />
-                Personalize
+                {t.header.personalize}
               </button>
             </div>
             <div className="date-pill">
@@ -149,18 +153,18 @@ export function AppHeader({
             </div>
           </div>
           <div className="nav-links">
-            {navItems.map((item) => (
+            {navItems.map((page) => (
               <button
-                key={item.id}
-                className={'nav-item ' + (view === item.id ? 'active' : '')}
-                onClick={() => onNavigate(item.id)}
+                key={page}
+                className={'nav-item ' + (view === page ? 'active' : '')}
+                onClick={() => onNavigate(page)}
               >
                 <span className="nav-emoji" aria-hidden="true">
-                  {pageEmojis[item.id]}
+                  {pageEmojis[page]}
                 </span>
-                <span>{item.label}</span>
-                {navCounts[item.id] !== undefined && (
-                  <span className="nav-count">{navCounts[item.id]}</span>
+                <span className="nav-label">{t.nav[page]}</span>
+                {navCounts[page] !== undefined && (
+                  <span className="nav-count">{navCounts[page]}</span>
                 )}
               </button>
             ))}
@@ -185,7 +189,7 @@ export function AppHeader({
             aria-haspopup="dialog"
             onClick={onOpenHelp}
           >
-            <span aria-hidden="true">💡</span> About &amp; help
+            <span aria-hidden="true">💡</span> {t.header.help}
           </button>
         </nav>
       </header>
@@ -193,7 +197,7 @@ export function AppHeader({
         <button
           className="mobile-menu-backdrop"
           type="button"
-          aria-label="Close menu"
+          aria-label={t.header.closeMenu}
           onClick={() => onMenuOpenChange(false)}
         />
       )}

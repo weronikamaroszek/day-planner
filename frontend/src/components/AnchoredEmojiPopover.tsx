@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../i18n'
 
 /** Render outside modal containers so transforms and overflow cannot clip the picker. */
 export function AnchoredEmojiPopover({
@@ -73,7 +74,7 @@ export function AnchoredEmojiPopover({
           className="emoji-popover anchored-page-picker"
           style={style}
           role="dialog"
-          aria-label="Choose an emoji"
+          aria-label={t.emojiPicker.heading}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation()

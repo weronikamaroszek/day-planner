@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { csrfHeaders } from './csrf'
 import type { Profile } from './ProfileDialog'
+import { t } from '../i18n'
 
 type AccountOptions = {
   /** Saves pending changes; returns false if they could not be saved. */
@@ -55,9 +56,7 @@ export function useAccount({ beforeSignOut, onSessionChanged, onSignedOut }: Acc
   async function signOut() {
     try {
       if (beforeSignOut && !(await beforeSignOut())) {
-        setAccountError(
-          'Your changes are not saved yet. Please resolve the save error before signing out.',
-        )
+        setAccountError(t.account.unsavedBeforeSignOut)
         return
       }
       const response = await fetch('/api/logout', {
@@ -72,7 +71,7 @@ export function useAccount({ beforeSignOut, onSessionChanged, onSignedOut }: Acc
       setAccountError('')
       onSessionChanged?.()
     } catch {
-      setAccountError('Could not sign out. Please try again.')
+      setAccountError(t.account.signOutFailed)
     }
   }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { t } from '../i18n'
 
 export function PersonalizeDialog({
   onClose,
@@ -24,13 +25,13 @@ export function PersonalizeDialog({
       <div className="personalize-content">
         <div className="personalize-heading">
           <div>
-            <span className="personalize-kicker">MAKE IT FEEL LIKE YOU</span>
-            <h2 id="personalize-title">Personalize</h2>
+            <span className="personalize-kicker">{t.personalize.kicker}</span>
+            <h2 id="personalize-title">{t.personalize.title}</h2>
           </div>
           <button
             type="button"
             className="modal-close"
-            aria-label="Close personalization"
+            aria-label={t.personalize.close}
             autoFocus
             onClick={() => dialog.current?.close()}
           >

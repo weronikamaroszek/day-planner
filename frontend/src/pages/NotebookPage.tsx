@@ -3,6 +3,7 @@ import { NotebookRow } from '../components/NotebookRow'
 import { QuickAdd } from '../components/QuickAdd'
 import type { NotebookTask } from '../planner/types'
 import type { Planner } from '../planner/usePlannerStore'
+import { t } from '../i18n'
 
 /** "All tasks": ideas saved for later that are not yet in tomorrow's plan. */
 export function NotebookPage({
@@ -21,11 +22,11 @@ export function NotebookPage({
     <section className="list-section">
       <div className="section-title-row">
         <div>
-          <h2>Unplanned tasks</h2>
+          <h2>{t.notebook.heading}</h2>
         </div>
         <span className="task-total">{tasks.length}</span>
       </div>
-      <div className="task-scroll" role="region" aria-label="Tasks" tabIndex={0}>
+      <div className="task-scroll" role="region" aria-label={t.notebook.regionLabel} tabIndex={0}>
         {tasks.length ? (
           <div className="task-list">
             {tasks.map((task) => (
@@ -46,7 +47,7 @@ export function NotebookPage({
             ))}
           </div>
         ) : (
-          <div className="empty-inline">No tasks waiting to be planned.</div>
+          <div className="empty-inline">{t.notebook.empty}</div>
         )}
       </div>
       <QuickAdd onSubmit={(title) => planner.addNotebookItem(title, false)} showCheckbox={false} />

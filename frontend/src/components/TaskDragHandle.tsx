@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { t } from '../i18n'
 
 export function TaskDragHandle({
   taskId,
@@ -33,8 +34,8 @@ export function TaskDragHandle({
   return (
     <span
       className="drag-handle touch-drag-handle"
-      title="Drag to reorder"
-      aria-label="Drag to reorder"
+      title={t.task.dragToReorder}
+      aria-label={t.task.dragToReorder}
       onPointerDown={(event) => {
         if (event.pointerType === 'mouse') return
         event.preventDefault()

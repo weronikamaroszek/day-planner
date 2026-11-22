@@ -3,12 +3,13 @@ import App from './App'
 import { guestStorage, type PlannerStorage } from './planner/plannerStorage'
 import { csrfHeaders } from './account/csrf'
 import { loadAccountPlanner } from './account/accountPlanner'
+import { t } from './i18n'
 
 type Workspace = { id: string; storage: PlannerStorage; flush: () => Promise<boolean> }
 
 export default function AccountWorkspace() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
-  const [status, setStatus] = useState('Loading your planner…')
+  const [status, setStatus] = useState(t.workspace.loading)
   const [error, setError] = useState(false)
   const [conflict, setConflict] = useState(false)
   const retry = useRef<() => Promise<boolean>>(async () => false)
@@ -20,7 +21,7 @@ export default function AccountWorkspace() {
     const current = ++generation.current
     stopWatching.current()
     setWorkspace(null)
-    setStatus('Loading your planner…')
+    setStatus(t.workspace.loading)
     setError(false)
     setConflict(false)
     resolve.current = null
@@ -29,7 +30,7 @@ export default function AccountWorkspace() {
       if (current !== generation.current) return
       if (me.status === 401 || me.status === 403) {
         setWorkspace({ id: 'guest', storage: guestStorage, flush: async () => true })
-        setStatus('Guest planner · saved in this browser')
+        setStatus(t.workspace.guest)
         return
       }
       if (!me.ok) throw new Error('session')
@@ -88,10 +89,7 @@ export default function AccountWorkspace() {
             persist()
             await save()
           } catch {
-            publish(
-              'Could not reach the server. Your local changes are preserved. Try again when connected.',
-              true,
-            )
+            publish(t.workspace.serverUnreachable, true)
           }
         },
       }
@@ -102,16 +100,14 @@ export default function AccountWorkspace() {
           return ok && dirty ? save() : ok
         }
         if (blocked) {
-          markConflict(
-            'Conflict: your local changes are preserved. Sign out or reload will not discard them.',
-          )
+          markConflict(t.workspace.conflictBlocked)
           return false
         }
         if (!dirty) return true
         const sent = JSON.stringify(values)
         active = (async () => {
           try {
-            publish('Saving…')
+            publish(t.workspace.saving)
             const identity = await fetch('/api/me', { cache: 'no-store' })
             if (!identity.ok || (await identity.json()).id !== id)
               throw new Error('session changed')
@@ -133,9 +129,7 @@ export default function AccountWorkspace() {
               body: JSON.stringify(data),
             })
             if (result.status === 409) {
-              markConflict(
-                'Conflict: another device saved newer data. Your local changes are preserved.',
-              )
+              markConflict(t.workspace.conflictNewer)
               return false
             }
             if (!result.ok) throw new Error('save')
@@ -143,13 +137,10 @@ export default function AccountWorkspace() {
             dirty = sent !== JSON.stringify(values)
             if (dirty) persist()
             else localStorage.removeItem(draftKey)
-            publish(dirty ? 'Changes waiting to save…' : 'Saved to your account')
+            publish(dirty ? t.workspace.waitingToSave : t.workspace.saved)
             return true
           } catch {
-            publish(
-              'Not saved to your account. Your changes remain on this device. Retry when connected.',
-              true,
-            )
+            publish(t.workspace.notSaved, true)
             return false
           }
         })()
@@ -167,13 +158,10 @@ export default function AccountWorkspace() {
             persist()
           } catch {
             blocked = true
-            publish(
-              'Local storage is full. Keep this page open; changes have not been saved.',
-              true,
-            )
+            publish(t.workspace.storageFull, true)
             return
           }
-          publish('Changes waiting to save…')
+          publish(t.workspace.waitingToSave)
           if (timer) clearTimeout(timer)
           timer = setTimeout(() => {
             void save()
@@ -212,15 +200,12 @@ export default function AccountWorkspace() {
         window.removeEventListener('focus', onReturn)
       }
       setWorkspace({ id, storage, flush: save })
-      if (blocked)
-        markConflict(
-          'Conflict: a saved local draft differs from the server. Your draft is preserved.',
-        )
-      else publish(dirty ? 'Local changes waiting to save…' : 'Account planner')
+      if (blocked) markConflict(t.workspace.conflictDraft)
+      else publish(dirty ? t.workspace.localWaiting : t.workspace.accountPlanner)
       if (dirty && !blocked) void save()
     } catch {
       if (current === generation.current) {
-        setStatus('Could not load your planner. Check the connection and retry.')
+        setStatus(t.workspace.loadFailed)
         setError(true)
         retry.current = async () => {
           await load()
@@ -246,34 +231,25 @@ export default function AccountWorkspace() {
               <button
                 type="button"
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      'Load the version saved on the server? Changes saved only in this browser will be discarded.',
-                    )
-                  )
-                    resolve.current?.useServer()
+                  if (window.confirm(t.workspace.confirmUseServer)) resolve.current?.useServer()
                 }}
               >
-                Use server version
+                {t.workspace.useServer}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      "Replace the server version with this browser's version? Changes made on other devices since then will be overwritten.",
-                    )
-                  )
+                  if (window.confirm(t.workspace.confirmKeepLocal))
                     void resolve.current?.keepLocal()
                 }}
               >
-                Keep this device's version
+                {t.workspace.keepLocal}
               </button>
             </>
           ) : (
             error && (
               <button type="button" onClick={() => void retry.current()}>
-                Retry
+                {t.workspace.retry}
               </button>
             )
           )}

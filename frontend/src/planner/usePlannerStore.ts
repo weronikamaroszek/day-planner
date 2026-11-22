@@ -4,6 +4,7 @@ import { STORAGE_KEY } from './constants'
 import { syncTaskEmoji } from './taskEmoji'
 import { createTaskId, readStore } from './store'
 import type { NotebookTask, PlanTask, Store } from './types'
+import { t } from '../i18n'
 
 type PlannerStoreOptions = {
   storage: PlannerStorage
@@ -81,7 +82,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
   function addNotebookTask(template: NotebookTask, targetKey = tomorrowKey) {
     const targetTasks = store.plans[targetKey] ?? []
     if (targetTasks.some((task) => task.notebookTaskId === template.id)) {
-      notify('Already in this plan')
+      notify(t.toast.alreadyInPlan)
       return
     }
     const newPlanTask: PlanTask = {
@@ -98,10 +99,10 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
         : current.notebook.filter((task) => task.id !== template.id),
       plans: { ...current.plans, [targetKey]: [...(current.plans[targetKey] ?? []), newPlanTask] },
     }))
-    const targetName = targetKey === todayKey ? 'today' : 'tomorrow'
-    notify(
-      template.pinned ? `Routine added to ${targetName}’s plan` : `Moved to ${targetName}’s plan`,
-    )
+    const forToday = targetKey === todayKey
+    if (template.pinned)
+      notify(forToday ? t.toast.routineAddedToToday : t.toast.routineAddedToTomorrow)
+    else notify(forToday ? t.toast.movedToToday : t.toast.movedToTomorrow)
   }
   function togglePinned(task: NotebookTask) {
     const nextPinned = !task.pinned
@@ -111,7 +112,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
         item.id === task.id ? { ...item, pinned: nextPinned } : item,
       ),
     }))
-    notify(nextPinned ? 'Pinned for each new day' : 'Unpinned from future plans')
+    notify(nextPinned ? t.toast.pinned : t.toast.unpinned)
   }
   function togglePlanPin(task: PlanTask) {
     const linkedTask = task.notebookTaskId
@@ -150,7 +151,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
       }
       return { ...current, notebook, plans }
     })
-    notify('Pinned for Today and every new day')
+    notify(t.toast.pinnedFromPlan)
   }
   function removeNotebookTask(task: NotebookTask) {
     setStore((current) => ({
@@ -163,7 +164,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
         ),
       },
     }))
-    notify('Removed from your notebook')
+    notify(t.toast.removedFromAllTasks)
   }
   function renameNotebookTask(taskId: string, title: string) {
     setStore((current) => ({
@@ -222,7 +223,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
         plans,
       }
     })
-    notify(alreadyInAllTasks ? 'Moved to All tasks' : 'Added to All tasks')
+    notify(alreadyInAllTasks ? t.toast.movedToAllTasks : t.toast.addedToAllTasks)
   }
 
   function addNotebookItem(title: string, pinned: boolean) {
@@ -232,7 +233,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
       ...current,
       notebook: [{ id: createTaskId(), title: text, emoji: '', pinned }, ...current.notebook],
     }))
-    notify(pinned ? 'Added to pinned routines' : 'Saved to your list')
+    notify(pinned ? t.toast.addedToRoutines : t.toast.savedToList)
   }
   function addPlanTask(key: string, title: string) {
     const text = title.trim()
@@ -241,7 +242,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
       ...items,
       { id: createTaskId(), title: text, emoji: '', completed: false },
     ])
-    notify(key === tomorrowKey ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
+    notify(key === tomorrowKey ? t.toast.addedToTomorrow : t.toast.addedToToday)
   }
   function togglePlanTask(key: string, id: string) {
     updatePlan(key, (items) =>
@@ -273,7 +274,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
       },
     }))
     setStore((current) => syncTaskEmoji(current, id, emoji, todayKey))
-    notify('Notebook item updated')
+    notify(t.toast.taskUpdated)
   }
   /** Saves an edited plan task; its emoji is also copied to the linked "All tasks" item. */
   function updatePlanTask(
@@ -293,7 +294,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
       }
       return syncTaskEmoji(updated, editedTask?.notebookTaskId, emoji, todayKey)
     })
-    notify('Plan updated')
+    notify(t.toast.planUpdated)
   }
 
   return {

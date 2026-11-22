@@ -1,13 +1,6 @@
 import type { View } from '../planner/types'
 import { EmojiPickerPopover } from './EmojiPickerPopover'
-
-const pageText: Record<View, { title: string; subtitle: string }> = {
-  today: { title: 'Today’s plan', subtitle: 'You made this plan yesterday.' },
-  tomorrow: { title: 'Tomorrow’s plan', subtitle: 'Start each day with a plan.' },
-  notebook: { title: 'All tasks', subtitle: 'Capture it now. Find time for it later.' },
-  routines: { title: 'Pinned', subtitle: 'Habits that stay with you.' },
-  history: { title: 'History', subtitle: 'Completed tasks and plans from previous days.' },
-}
+import { t } from '../i18n'
 
 /** The page title and subtitle, with the page's emoji that opens an emoji picker. */
 export function PageHeading({
@@ -29,8 +22,8 @@ export function PageHeading({
         <div className="page-emoji-control">
           <button
             className="page-emoji-trigger"
-            aria-label="Choose a page emoji"
-            title="Choose a page emoji"
+            aria-label={t.header.choosePageEmoji}
+            title={t.header.choosePageEmoji}
             aria-expanded={pickerOpen}
             onClick={() => onTogglePicker(!pickerOpen)}
           >
@@ -47,8 +40,8 @@ export function PageHeading({
           )}
         </div>
         <div>
-          <h1>{pageText[view].title}</h1>
-          <p>{pageText[view].subtitle}</p>
+          <h1>{t.pages[view].title}</h1>
+          <p>{t.pages[view].subtitle}</p>
         </div>
       </div>
     </section>

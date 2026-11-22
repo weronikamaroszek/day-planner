@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { resolveTaskEmoji } from '../planner/taskEmoji'
 import type { ComposerTarget, NotebookTask, PlanTask } from '../planner/types'
 import { EmojiPickerPopover } from './EmojiPickerPopover'
+import { t } from '../i18n'
 
 export type EditingTask =
   { target: 'notebook'; task: NotebookTask } | { target: 'plan'; task: PlanTask }
@@ -47,26 +48,26 @@ export function TaskEditDialog({
           <div>
             <span className="note-kicker">
               {target === 'notebook'
-                ? 'SAVE IT FOR WHEN IT FITS'
+                ? t.editDialog.kickerNotebook
                 : forTomorrow
-                  ? 'MAKE TOMORROW YOURS'
-                  : 'ADD TO TODAY'}
+                  ? t.editDialog.kickerTomorrow
+                  : t.editDialog.kickerToday}
             </span>
-            <h2>Edit this item</h2>
+            <h2>{t.editDialog.title}</h2>
           </div>
           <button type="button" className="modal-close" onClick={onClose}>
             ×
           </button>
         </div>
         <label className="input-label" htmlFor="task-title">
-          What would you like to remember?
+          {t.editDialog.question}
         </label>
         <div className="emoji-title-row">
           <div className="emoji-control">
             <button
               type="button"
               className="emoji-trigger"
-              aria-label="Choose an emoji"
+              aria-label={t.editDialog.chooseEmoji}
               onClick={() => setShowEmojiPicker((open) => !open)}
             >
               {resolveTaskEmoji(emoji, defaultEmoji)}
@@ -87,7 +88,7 @@ export function TaskEditDialog({
             className="task-input"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Something small or something important…"
+            placeholder={t.editDialog.placeholder}
             maxLength={120}
           />
         </div>
@@ -98,16 +99,16 @@ export function TaskEditDialog({
               checked={pinned}
               onChange={(event) => setPinned(event.target.checked)}
             />
-            <span>📍 Pin as a daily routine</span>
-            <small>It will be added to each new tomorrow plan.</small>
+            <span>📍 {t.editDialog.pin}</span>
+            <small>{t.editDialog.pinHint}</small>
           </label>
         )}
         <div className="modal-actions">
           <button type="button" className="cancel-button" onClick={onClose}>
-            Maybe later
+            {t.editDialog.cancel}
           </button>
           <button type="submit" className="add-button" disabled={!title.trim()}>
-            Save changes <span>↗</span>
+            {t.editDialog.save} <span>↗</span>
           </button>
         </div>
       </form>

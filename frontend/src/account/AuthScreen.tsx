@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { csrfHeaders } from './csrf'
+import { t } from '../i18n'
 
 export type AuthMode = 'login' | 'register'
 
@@ -56,10 +57,10 @@ export function AuthScreen({
       })
       if (!result.ok) throw new Error('logout')
       setSignedIn(false)
-      setMessage('Signed out. Plans remain on this device.')
+      setMessage(t.auth.signedOut)
       setSuccess(true)
     } catch {
-      setMessage('Unable to sign out. Please try again.')
+      setMessage(t.auth.signOutFailed)
     } finally {
       setBusy(false)
     }
@@ -71,7 +72,7 @@ export function AuthScreen({
     const data = new FormData(form)
     setSuccess(false)
     if (register && data.get('password') !== data.get('confirmPassword')) {
-      setMessage('Passwords do not match. Please check and try again.')
+      setMessage(t.auth.passwordsDiffer)
       return
     }
     setBusy(true)
@@ -86,29 +87,19 @@ export function AuthScreen({
       if (response.ok) {
         form.reset()
         setSuccess(true)
-        if (register)
-          setMessage(
-            'Your account is ready! You can sign in now. Guest plans stay on this device until imported.',
-          )
+        if (register) setMessage(t.auth.accountReady)
         else {
           setSignedIn(true)
           onSignedIn()
         }
-      } else if (response.status === 429)
-        setMessage('Too many attempts. Please wait a minute and try again.')
+      } else if (response.status === 429) setMessage(t.auth.tooManyAttempts)
       else if (register && response.status === 403) {
         setRegistrationOpen(false)
-        setMessage('New accounts are not available yet.')
-      } else if (register && response.status === 400)
-        setMessage('Check your email and use a password of at least 12 characters.')
-      else
-        setMessage(
-          register
-            ? 'Unable to create this account. Please check your details.'
-            : 'Email or password is incorrect.',
-        )
+        setMessage(t.auth.registrationUnavailable)
+      } else if (register && response.status === 400) setMessage(t.auth.checkDetails)
+      else setMessage(register ? t.auth.cannotCreate : t.auth.wrongCredentials)
     } catch {
-      setMessage('Unable to connect. Please make sure the local backend is running.')
+      setMessage(t.auth.cannotConnect)
     } finally {
       setBusy(false)
     }
@@ -116,20 +107,12 @@ export function AuthScreen({
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="auth-title">
-        <img
-          className="auth-sun"
-          src="/day-ahead-sun.png"
-          alt="Day Ahead sun looking toward tomorrow"
-        />
-        <h1 id="auth-title">{register ? 'Create your account' : 'Welcome back'}</h1>
-        <p className="auth-intro">
-          {register
-            ? 'A little planning. More room to breathe.'
-            : 'A quiet moment to plan what comes next.'}
-        </p>
-        <div className="auth-tabs" aria-label="Account options">
+        <img className="auth-sun" src="/day-ahead-sun.png" alt={t.auth.sunAlt} />
+        <h1 id="auth-title">{register ? t.auth.registerTitle : t.auth.loginTitle}</h1>
+        <p className="auth-intro">{register ? t.auth.registerIntro : t.auth.loginIntro}</p>
+        <div className="auth-tabs" aria-label={t.auth.options}>
           <button type="button" aria-pressed={!register} onClick={() => onModeChange('login')}>
-            Sign in
+            {t.auth.signIn}
           </button>
           <button
             type="button"
@@ -138,75 +121,73 @@ export function AuthScreen({
             aria-describedby={registrationOpen ? undefined : 'auth-registration-closed'}
             onClick={() => onModeChange('register')}
           >
-            Create account
+            {t.auth.createAccount}
           </button>
         </div>
         {!registrationOpen && (
           <p id="auth-registration-closed" className="auth-preview auth-registration-closed">
-            New accounts are not available yet. You can keep planning as a guest.
+            {t.auth.registrationClosed}
           </p>
         )}
         <form onSubmit={submit} className="auth-form">
           <label htmlFor="auth-email">
-            Email
+            {t.auth.email}
             <input
               id="auth-email"
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={t.auth.emailPlaceholder}
               required
             />
           </label>
           <label htmlFor="auth-password">
-            Password
+            {t.auth.password}
             <span className="auth-password-field">
               <input
                 id="auth-password"
-                aria-label="Password"
+                aria-label={t.auth.password}
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete={register ? 'new-password' : 'current-password'}
-                placeholder={register ? 'Choose a password' : 'Enter your password'}
+                placeholder={register ? t.auth.choosePassword : t.auth.enterPassword}
                 required
               />
               <button
                 type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((value) => !value)}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t.auth.hide : t.auth.show}
               </button>
             </span>
           </label>
           {register && (
             <label htmlFor="auth-confirm-password">
-              Confirm password
+              {t.auth.confirmPassword}
               <span className="auth-password-field">
                 <input
                   id="auth-confirm-password"
                   name="confirmPassword"
                   type={showConfirmation ? 'text' : 'password'}
                   autoComplete="new-password"
-                  placeholder="Enter your password again"
+                  placeholder={t.auth.enterPasswordAgain}
                   required
                 />
                 <button
                   type="button"
-                  aria-label={
-                    showConfirmation ? 'Hide confirmation password' : 'Show confirmation password'
-                  }
+                  aria-label={showConfirmation ? t.auth.hideConfirmation : t.auth.showConfirmation}
                   aria-pressed={showConfirmation}
                   onClick={() => setShowConfirmation((value) => !value)}
                 >
-                  {showConfirmation ? 'Hide' : 'Show'}
+                  {showConfirmation ? t.auth.hide : t.auth.show}
                 </button>
               </span>
             </label>
           )}
           <button className="auth-submit" type="submit" disabled={busy || signedIn}>
-            {busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}
+            {busy ? t.auth.pleaseWait : register ? t.auth.createAccount : t.auth.signIn}
           </button>
           <p className={'auth-preview' + (success ? ' auth-success' : '')} role="status">
             {message}
@@ -214,11 +195,11 @@ export function AuthScreen({
         </form>
         {signedIn && (
           <button type="button" className="auth-back" disabled={busy} onClick={logout}>
-            Sign out
+            {t.auth.signOut}
           </button>
         )}
         <button className="auth-back auth-back-to-planner" type="button" onClick={onBack}>
-          <span aria-hidden="true">← 🏠</span> Back to my planner
+          <span aria-hidden="true">← 🏠</span> {t.auth.backToPlanner}
         </button>
       </section>
     </main>

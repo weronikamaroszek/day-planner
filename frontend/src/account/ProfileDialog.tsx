@@ -1,6 +1,7 @@
 import { Suspense, useState, type FormEvent } from 'react'
 import { EmojiPicker } from '../components/EmojiPicker'
 import { csrfHeaders } from './csrf'
+import { t } from '../i18n'
 
 export type Profile = { name: string; avatar: string }
 
@@ -33,7 +34,7 @@ export function ProfileDialog({
       onSaved((await response.json()) as Profile)
       onClose()
     } catch {
-      setError('Could not save your profile. Please try again.')
+      setError(t.profile.saveFailed)
     } finally {
       setBusy(false)
     }
@@ -55,13 +56,18 @@ export function ProfileDialog({
         onSubmit={save}
       >
         <div className="modal-heading">
-          <h2 id="profile-title">Your profile</h2>
-          <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
+          <h2 id="profile-title">{t.profile.title}</h2>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label={t.profile.close}
+            onClick={onClose}
+          >
             ×
           </button>
         </div>
         <label htmlFor="profile-name">
-          Display name <small>(optional)</small>
+          {t.profile.displayName} <small>{t.profile.optional}</small>
         </label>
         <input
           id="profile-name"
@@ -69,24 +75,24 @@ export function ProfileDialog({
           maxLength={40}
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="What should we call you?"
+          placeholder={t.profile.namePlaceholder}
         />
-        <p>Choose your emoji</p>
+        <p>{t.profile.chooseEmoji}</p>
         <div className="profile-emoji-control">
           <button
             className="profile-emoji-trigger"
             type="button"
-            aria-label="Choose your profile emoji"
+            aria-label={t.profile.chooseProfileEmoji}
             aria-expanded={choosingEmoji}
             onClick={() => setChoosingEmoji((open) => !open)}
           >
-            {avatar} <span>Change emoji</span>
+            {avatar} <span>{t.profile.changeEmoji}</span>
           </button>
           {choosingEmoji && (
             <div
               className="emoji-popover"
               role="dialog"
-              aria-label="Choose your profile emoji"
+              aria-label={t.profile.chooseProfileEmoji}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {
                   event.stopPropagation()
@@ -95,17 +101,17 @@ export function ProfileDialog({
               }}
             >
               <div className="emoji-picker-heading">
-                <span>Choose an emoji</span>
+                <span>{t.emojiPicker.heading}</span>
                 <button
                   type="button"
                   className="emoji-picker-close"
-                  aria-label="Close emoji picker"
+                  aria-label={t.emojiPicker.close}
                   onClick={() => setChoosingEmoji(false)}
                 >
                   ×
                 </button>
               </div>
-              <Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}>
+              <Suspense fallback={<div className="emoji-loading">{t.emojiPicker.loading}</div>}>
                 <EmojiPicker
                   skinTonesDisabled
                   onEmojiClick={(data) => {
@@ -124,10 +130,10 @@ export function ProfileDialog({
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">
           <button type="button" className="cancel-button" onClick={onClose}>
-            Cancel
+            {t.profile.cancel}
           </button>
           <button className="add-button" disabled={busy}>
-            Save profile
+            {t.profile.save}
           </button>
         </div>
       </form>

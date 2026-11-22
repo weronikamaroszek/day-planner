@@ -176,7 +176,17 @@ input:focus-visible {
   border-radius: 4px;
   background: #819985;
 }
+/* Longer page names (Polish, Swedish) may wrap; the number next to them always stays visible. */
+.nav-label {
+  min-width: 0;
+  line-height: 1.15;
+  text-align: left;
+}
+.main-nav.mobile-menu-open .nav-label {
+  white-space: normal;
+}
 .nav-count {
+  flex-shrink: 0;
   border-radius: 10px;
   padding: 2px 6px;
   background: #edf1e9;
@@ -4362,6 +4372,13 @@ body,
     gap: 9px;
     padding: 6px 2px;
     text-align: center;
+  }
+  /* Colour names in Polish and Swedish are longer; let them wrap inside their own column. */
+  .personalize-body .palette-option small {
+    max-width: 100%;
+    line-height: 1.2;
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
   .personalize-body .palette-option > span {
     width: 32px;

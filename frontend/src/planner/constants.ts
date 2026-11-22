@@ -5,6 +5,7 @@ export const THEME_KEY = 'day-ahead-cool-color'
 export const SHAPE_KEY = 'day-ahead-check-shape'
 export const PAGE_EMOJI_KEY = 'day-ahead-page-emojis'
 export const FAVORITE_PALETTES_KEY = 'day-ahead-favorite-palettes'
+// The names are also ids: hidden built-in colours are stored by name. Translations live in t.personalize.paletteNames.
 export const palettes: Palette[] = [
   { name: 'Lavender', color: '#a596cc' },
   { name: 'Morning sky', color: '#86aed4' },
@@ -22,12 +23,7 @@ export const defaultPageEmojis: Record<EmojiPage, string> = {
   history: '🗓️',
 }
 
-export const navItems: { id: View; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'notebook', label: 'All tasks' },
-  { id: 'routines', label: 'Pinned' },
-  { id: 'history', label: 'History' },
-]
+/** The pages in menu order. Their names come from the language files (t.nav). */
+export const navItems: View[] = ['today', 'tomorrow', 'notebook', 'routines', 'history']
 
 export const HELP_SEEN_KEY = 'day-ahead-help-seen'

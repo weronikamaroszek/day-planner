@@ -4,9 +4,9 @@ import { EmptyState } from '../components/EmptyState'
 import { HistoryCalendar } from '../components/HistoryCalendar'
 import { TaskRow } from '../components/TaskRow'
 import { dateKey } from '../planner/dates'
-import { prettyDate } from '../planner/dates'
 import type { PlanTask } from '../planner/types'
 import type { Planner } from '../planner/usePlannerStore'
+import { formatDate, t } from '../i18n'
 
 /** A calendar of past plans and the tasks of the selected day. */
 export function HistoryPage({
@@ -58,15 +58,15 @@ export function HistoryPage({
         <div className="section-title-row">
           <h2>
             {selectedDate
-              ? prettyDate(new Date(selectedDate + 'T12:00:00'), {
+              ? formatDate(new Date(selectedDate + 'T12:00:00'), {
                   weekday: 'long',
                   month: 'long',
                   day: 'numeric',
                 })
-              : 'No saved plans this month'}
+              : t.history.noPlansThisMonth}
           </h2>
         </div>
-        <div className="task-scroll" role="region" aria-label="Past tasks" tabIndex={0}>
+        <div className="task-scroll" role="region" aria-label={t.history.regionLabel} tabIndex={0}>
           {tasks.length ? (
             <>
               {openTasks.length > 0 && <div className="task-list">{openTasks.map(renderTask)}</div>}
@@ -80,10 +80,7 @@ export function HistoryPage({
               )}
             </>
           ) : (
-            <EmptyState
-              title="No plan selected"
-              body="Choose a highlighted day to see its tasks."
-            />
+            <EmptyState title={t.history.emptyTitle} body={t.history.emptyBody} />
           )}
         </div>
       </div>

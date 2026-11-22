@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 
 export function EditableTaskTitle({
   title,
@@ -20,7 +21,7 @@ export function EditableTaskTitle({
   return editing ? (
     <input
       className="task-title inline-task-input"
-      aria-label="Edit task name"
+      aria-label={t.task.editName}
       autoFocus
       value={draft}
       maxLength={120}
@@ -38,8 +39,8 @@ export function EditableTaskTitle({
     <button
       type="button"
       className="task-title task-title-editable"
-      aria-label={`Edit ${title}`}
-      title="Click to edit"
+      aria-label={t.task.edit(title)}
+      title={t.task.clickToEdit}
       onClick={() => setEditing(true)}
     >
       {title}

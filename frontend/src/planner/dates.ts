@@ -12,9 +12,3 @@ export const addDays = (date: Date, amount: number): Date => {
   copy.setDate(copy.getDate() + amount)
   return copy
 }
-
-/** A readable date such as "Sunday, November 22". */
-export const prettyDate = (
-  date: Date,
-  options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' },
-): string => new Intl.DateTimeFormat('en-US', options).format(date)

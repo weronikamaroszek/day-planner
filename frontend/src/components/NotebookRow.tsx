@@ -2,6 +2,7 @@ import { resolveTaskEmoji } from '../planner/taskEmoji'
 import type { NotebookTask } from '../planner/types'
 import { EditableTaskTitle } from './EditableTaskTitle'
 import { TaskDragHandle } from './TaskDragHandle'
+import { t } from '../i18n'
 
 export function NotebookRow({
   defaultEmoji,
@@ -63,7 +64,7 @@ export function NotebookRow({
           className={'check-button ' + (alreadyPlanned ? 'checked' : '')}
           disabled={alreadyPlanned}
           onClick={onAdd}
-          aria-label={alreadyPlanned ? 'Already planned for tomorrow' : 'Add to tomorrow’s plan'}
+          aria-label={alreadyPlanned ? t.task.alreadyPlanned : t.task.addToTomorrow}
         >
           {alreadyPlanned && <span>✓</span>}
         </button>
@@ -71,8 +72,8 @@ export function NotebookRow({
       <button
         type="button"
         className={'task-emoji-edit'}
-        aria-label={task.emoji ? 'Change task emoji' : 'Add task emoji'}
-        title={task.emoji ? 'Change emoji' : 'Add emoji'}
+        aria-label={task.emoji ? t.task.changeEmoji : t.task.addEmoji}
+        title={task.emoji ? t.task.changeEmojiShort : t.task.addEmojiShort}
         onClick={onEdit}
       >
         {resolveTaskEmoji(task.emoji, defaultEmoji)}
@@ -82,8 +83,8 @@ export function NotebookRow({
         {onTogglePin && (
           <button
             className={'pin-button ' + (task.pinned ? 'is-pinned' : '')}
-            aria-label={task.pinned ? 'Unpin daily routine' : 'Pin for every day'}
-            title={task.pinned ? 'Unpin daily routine' : 'Pin for every day'}
+            aria-label={task.pinned ? t.task.unpin : t.task.pin}
+            title={task.pinned ? t.task.unpin : t.task.pin}
             onClick={onTogglePin}
           >
             📍
@@ -92,8 +93,8 @@ export function NotebookRow({
         <div className="row-tools">
           <button
             className="delete-task-button"
-            aria-label={'Delete ' + task.title}
-            title="Delete task"
+            aria-label={t.task.remove(task.title)}
+            title={t.task.deleteTask}
             onClick={onDelete}
           >
             ×

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { t } from '../i18n'
 
 export function QuickAdd({
   onSubmit,
@@ -15,7 +16,7 @@ export function QuickAdd({
     setValue('')
   }
   return (
-    <form className="quick-add" onSubmit={submit} aria-label="Add a task">
+    <form className="quick-add" onSubmit={submit} aria-label={t.task.quickAddLabel}>
       <span className="drag-handle" aria-hidden="true">
         ⠿
       </span>
@@ -27,12 +28,12 @@ export function QuickAdd({
       <input
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="Tap here…"
-        aria-label="New task"
+        placeholder={t.task.quickAddPlaceholder}
+        aria-label={t.task.newTask}
         maxLength={120}
       />
       <button className="visually-hidden" type="submit">
-        Add task
+        {t.task.addTask}
       </button>
     </form>
   )

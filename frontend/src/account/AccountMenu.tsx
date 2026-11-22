@@ -1,4 +1,5 @@
 import type { Profile } from './ProfileDialog'
+import { t } from '../i18n'
 
 /** "Sign in" for guests, or "Hello, name ▾" that opens the account menu. */
 export function AccountButton({
@@ -20,7 +21,7 @@ export function AccountButton({
       onClick={onClick}
     >
       <span aria-hidden="true">{profile?.avatar ?? '👋'}</span>{' '}
-      {profile ? `Hello${profile.name ? ', ' + profile.name : '!'} ▾` : 'Sign in'}
+      {profile ? `${t.account.hello(profile.name)} ▾` : t.account.signIn}
     </button>
   )
 }
@@ -37,12 +38,12 @@ export function AccountMenu({
   onSignOut: () => void
 }) {
   return (
-    <div className={className} role="group" aria-label="Account">
+    <div className={className} role="group" aria-label={t.account.menuLabel}>
       <button type="button" onClick={onProfile}>
-        Profile
+        {t.account.profile}
       </button>
       <button type="button" onClick={onSignOut}>
-        Sign out
+        {t.account.signOut}
       </button>
       {error && <p role="alert">{error}</p>}
     </div>
