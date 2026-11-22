@@ -1,15 +1,15 @@
 import { syncTaskEmoji, resolveTaskEmoji } from './taskEmoji.js'
-import { AnchoredEmojiPopover } from './AnchoredEmojiPopover'
 import { guestStorage, type PlannerStorage } from './plannerStorage.js'
-import { Suspense, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { AuthScreen, type AuthMode } from './AuthScreen'
 import { ProfileDialog } from './ProfileDialog'
 import { addDays, dateKey } from './dates.js'
 
+import { AccountButton, AccountMenu } from './account/AccountMenu'
 import { BrandMark } from './components/BrandMark'
 import { CompletedGroup } from './components/CompletedGroup'
 import { DefaultEmojiSetting } from './components/DefaultEmojiSetting'
-import { EmojiPicker } from './components/EmojiPicker'
+import { EmojiPickerPopover } from './components/EmojiPickerPopover'
 import { EmptyState } from './components/EmptyState'
 import { HelpDialog } from './components/HelpDialog'
 import { HistoryCalendar } from './components/HistoryCalendar'
@@ -88,6 +88,17 @@ function App({
     setEmojiPickerFor(null)
     if (profile) setAccountMenu((open) => !open)
     else setAuthMode('login')
+  }
+  function openProfile() {
+    setAccountMenu(false)
+    setMobileMenuOpen(false)
+    setShowProfile(true)
+  }
+  function openHelp() {
+    setShowHelp(true)
+    setShowColorPicker(false)
+    setEmojiPickerFor(null)
+    setMobileMenuOpen(false)
   }
   const [showNotebookPicker, setShowNotebookPicker] = useState(false)
   const [showCompleted, setShowCompleted] = useState(true)
@@ -318,6 +329,37 @@ function App({
             : '2px',
   } as CSSProperties
 
+  const renderPlanTask = (task: PlanTask) => (
+    <TaskRow
+      defaultEmoji={defaultTaskEmoji}
+      key={task.id}
+      task={task}
+      isPinned={Boolean(
+        task.notebookTaskId &&
+        store.notebook.some((item) => item.id === task.notebookTaskId && item.pinned),
+      )}
+      onTogglePin={() => togglePlanPin(task)}
+      dragging={draggedTaskId === task.id}
+      onDragStart={() => setDraggedTaskId(task.id)}
+      onDragEnd={() => setDraggedTaskId(null)}
+      onReorder={(sourceId, targetId = task.id) => reorderTask(sourceId, targetId, activeKey)}
+      onToggle={() =>
+        updatePlan(activeKey, (items) =>
+          items.map((item) =>
+            item.id === task.id ? { ...item, completed: !item.completed } : item,
+          ),
+        )
+      }
+      onDelete={() => updatePlan(activeKey, (items) => items.filter((item) => item.id !== task.id))}
+      onRename={(title) =>
+        updatePlan(activeKey, (items) =>
+          items.map((item) => (item.id === task.id ? { ...item, title } : item)),
+        )
+      }
+      onEdit={() => openComposer('plan', task)}
+    />
+  )
+
   return (
     <div
       className={'app-shell' + (authMode ? ' showing-auth' : '')}
@@ -366,49 +408,23 @@ function App({
             </button>
           </div>
           <div className="topbar-tools">
-            <button
-              type="button"
-              className="help-button"
-              aria-haspopup="dialog"
-              onClick={() => {
-                setShowHelp(true)
-                setShowColorPicker(false)
-                setEmojiPickerFor(null)
-                setMobileMenuOpen(false)
-              }}
-            >
+            <button type="button" className="help-button" aria-haspopup="dialog" onClick={openHelp}>
               <span aria-hidden="true">💡</span> About &amp; help
             </button>
             <div className="desktop-account-control">
-              <button
-                type="button"
+              <AccountButton
                 className="sign-in-button"
-                aria-expanded={profile ? accountMenu : undefined}
+                profile={profile}
+                menuOpen={accountMenu}
                 onClick={() => openAccount()}
-              >
-                <span aria-hidden="true">{profile?.avatar ?? '👋'}</span>{' '}
-                {profile ? `Hello${profile.name ? ', ' + profile.name : '!'} ▾` : 'Sign in'}
-              </button>
+              />
               {accountMenu && profile && (
-                <div
+                <AccountMenu
                   className="account-menu desktop-account-menu"
-                  role="group"
-                  aria-label="Account"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountMenu(false)
-                      setShowProfile(true)
-                    }}
-                  >
-                    Profile
-                  </button>
-                  <button type="button" onClick={() => void signOut()}>
-                    Sign out
-                  </button>
-                  {accountError && <p role="alert">{accountError}</p>}
-                </div>
+                  error={accountError}
+                  onProfile={openProfile}
+                  onSignOut={() => void signOut()}
+                />
               )}
             </div>
             <div className="color-control">
@@ -466,43 +482,25 @@ function App({
               </button>
             ))}
           </div>
-          <button
-            type="button"
+          <AccountButton
             className="sign-in-button mobile-drawer-sign-in"
-            aria-expanded={profile ? accountMenu : undefined}
+            profile={profile}
+            menuOpen={accountMenu}
             onClick={() => openAccount(true)}
-          >
-            <span aria-hidden="true">{profile?.avatar ?? '👋'}</span>{' '}
-            {profile ? `Hello${profile.name ? ', ' + profile.name : '!'} ▾` : 'Sign in'}
-          </button>
+          />
           {accountMenu && profile && (
-            <div className="mobile-account-menu" role="group" aria-label="Account">
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountMenu(false)
-                  setMobileMenuOpen(false)
-                  setShowProfile(true)
-                }}
-              >
-                Profile
-              </button>
-              <button type="button" onClick={() => void signOut()}>
-                Sign out
-              </button>
-              {accountError && <p role="alert">{accountError}</p>}
-            </div>
+            <AccountMenu
+              className="mobile-account-menu"
+              error={accountError}
+              onProfile={openProfile}
+              onSignOut={() => void signOut()}
+            />
           )}
           <button
             type="button"
             className="help-button mobile-drawer-help"
             aria-haspopup="dialog"
-            onClick={() => {
-              setShowHelp(true)
-              setShowColorPicker(false)
-              setEmojiPickerFor(null)
-              setMobileMenuOpen(false)
-            }}
+            onClick={openHelp}
           >
             <span aria-hidden="true">💡</span> About &amp; help
           </button>
@@ -555,33 +553,13 @@ function App({
                     {pageEmojis[emojiPage]}
                   </button>
                   {emojiPickerFor === emojiPage && (
-                    <AnchoredEmojiPopover onClose={() => setEmojiPickerFor(null)}>
-                      <div className="emoji-picker-heading">
-                        <span>Choose an emoji</span>
-                        <button
-                          type="button"
-                          autoFocus
-                          className="emoji-picker-close"
-                          aria-label="Close emoji picker"
-                          onClick={() => setEmojiPickerFor(null)}
-                        >
-                          ×
-                        </button>
-                      </div>
-                      <Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}>
-                        <EmojiPicker
-                          skinTonesDisabled
-                          onEmojiClick={(data) => {
-                            setPageEmojis((current) => ({ ...current, [emojiPage]: data.emoji }))
-                            setEmojiPickerFor(null)
-                          }}
-                          width="100%"
-                          height={360}
-                          autoFocusSearch={false}
-                          previewConfig={{ showPreview: false }}
-                        />
-                      </Suspense>
-                    </AnchoredEmojiPopover>
+                    <EmojiPickerPopover
+                      onClose={() => setEmojiPickerFor(null)}
+                      onPick={(emoji) => {
+                        setPageEmojis((current) => ({ ...current, [emojiPage]: emoji }))
+                        setEmojiPickerFor(null)
+                      }}
+                    />
                   )}
                 </div>
               )}
@@ -767,50 +745,7 @@ function App({
                 </div>
                 <div className="task-scroll" role="region" aria-label="Planned tasks" tabIndex={0}>
                   {openPlanTasks.length > 0 && (
-                    <div className="task-list">
-                      {openPlanTasks.map((task) => (
-                        <TaskRow
-                          defaultEmoji={defaultTaskEmoji}
-                          key={task.id}
-                          task={task}
-                          isPinned={Boolean(
-                            task.notebookTaskId &&
-                            store.notebook.some(
-                              (item) => item.id === task.notebookTaskId && item.pinned,
-                            ),
-                          )}
-                          onTogglePin={() => togglePlanPin(task)}
-                          dragging={draggedTaskId === task.id}
-                          onDragStart={() => setDraggedTaskId(task.id)}
-                          onDragEnd={() => setDraggedTaskId(null)}
-                          onReorder={(sourceId, targetId = task.id) =>
-                            reorderTask(sourceId, targetId, activeKey)
-                          }
-                          onToggle={() =>
-                            updatePlan(activeKey, (items) =>
-                              items.map((item) =>
-                                item.id === task.id
-                                  ? { ...item, completed: !item.completed }
-                                  : item,
-                              ),
-                            )
-                          }
-                          onDelete={() =>
-                            updatePlan(activeKey, (items) =>
-                              items.filter((item) => item.id !== task.id),
-                            )
-                          }
-                          onRename={(title) =>
-                            updatePlan(activeKey, (items) =>
-                              items.map((item) =>
-                                item.id === task.id ? { ...item, title } : item,
-                              ),
-                            )
-                          }
-                          onEdit={() => openComposer('plan', task)}
-                        />
-                      ))}
-                    </div>
+                    <div className="task-list">{openPlanTasks.map(renderPlanTask)}</div>
                   )}
                   {openPlanTasks.length === 0 && completedPlanTasks.length === 0 && (
                     <EmptyState
@@ -828,48 +763,7 @@ function App({
                       tasks={completedPlanTasks}
                       open={showCompleted}
                       onToggle={() => setShowCompleted((value) => !value)}
-                      renderTask={(task) => (
-                        <TaskRow
-                          defaultEmoji={defaultTaskEmoji}
-                          key={task.id}
-                          task={task}
-                          isPinned={Boolean(
-                            task.notebookTaskId &&
-                            store.notebook.some(
-                              (item) => item.id === task.notebookTaskId && item.pinned,
-                            ),
-                          )}
-                          onTogglePin={() => togglePlanPin(task)}
-                          dragging={draggedTaskId === task.id}
-                          onDragStart={() => setDraggedTaskId(task.id)}
-                          onDragEnd={() => setDraggedTaskId(null)}
-                          onReorder={(sourceId, targetId = task.id) =>
-                            reorderTask(sourceId, targetId, activeKey)
-                          }
-                          onToggle={() =>
-                            updatePlan(activeKey, (items) =>
-                              items.map((item) =>
-                                item.id === task.id
-                                  ? { ...item, completed: !item.completed }
-                                  : item,
-                              ),
-                            )
-                          }
-                          onDelete={() =>
-                            updatePlan(activeKey, (items) =>
-                              items.filter((item) => item.id !== task.id),
-                            )
-                          }
-                          onRename={(title) =>
-                            updatePlan(activeKey, (items) =>
-                              items.map((item) =>
-                                item.id === task.id ? { ...item, title } : item,
-                              ),
-                            )
-                          }
-                          onEdit={() => openComposer('plan', task)}
-                        />
-                      )}
+                      renderTask={renderPlanTask}
                     />
                   )}
                 </div>
@@ -1081,33 +975,13 @@ function App({
                   {resolveTaskEmoji(newEmoji, defaultTaskEmoji)}
                 </button>
                 {showEmojiPicker && (
-                  <AnchoredEmojiPopover onClose={() => setShowEmojiPicker(false)}>
-                    <div className="emoji-picker-heading">
-                      <span>Choose an emoji</span>
-                      <button
-                        type="button"
-                        autoFocus
-                        className="emoji-picker-close"
-                        aria-label="Close emoji picker"
-                        onClick={() => setShowEmojiPicker(false)}
-                      >
-                        ×
-                      </button>
-                    </div>
-                    <Suspense fallback={<div className="emoji-loading">Loading emojis…</div>}>
-                      <EmojiPicker
-                        skinTonesDisabled
-                        onEmojiClick={(data) => {
-                          setNewEmoji(data.emoji)
-                          setShowEmojiPicker(false)
-                        }}
-                        width="100%"
-                        height={360}
-                        autoFocusSearch={false}
-                        previewConfig={{ showPreview: false }}
-                      />
-                    </Suspense>
-                  </AnchoredEmojiPopover>
+                  <EmojiPickerPopover
+                    onClose={() => setShowEmojiPicker(false)}
+                    onPick={(emoji) => {
+                      setNewEmoji(emoji)
+                      setShowEmojiPicker(false)
+                    }}
+                  />
                 )}
               </div>
               <input
