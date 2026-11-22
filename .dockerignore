@@ -5,3 +5,6 @@
 frontend/dist
 backend/target
 ChatGPT Image*
+**/.env
+**/.env.*
+deploy

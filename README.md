@@ -79,6 +79,20 @@ Database integration test (needs Docker):
 docker compose --profile test run --rm integration-test
 ```
 
+## Deployment
+
+The `deploy/` folder runs the app on a single Linux server behind Cloudflare:
+
+- **Caddy** terminates HTTPS with a Cloudflare Origin Certificate (SSL mode Full (strict)), accepts connections only from Cloudflare IP ranges and passes the visitor's real IP to the backend
+- **Day Ahead** runs with the `prod` profile and has no published port
+- **PostgreSQL** has no published port and keeps its data in a Docker volume
+
+Secrets stay in `deploy/.env` on the server (see `deploy/.env.example`). From the `deploy/` folder:
+
+```bash
+sudo docker compose up -d --build
+```
+
 ## Roadmap
 
 - Android app with Capacitor

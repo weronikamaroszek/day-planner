@@ -1,0 +1,69 @@
+# Production stack for a single server: Caddy -> Day Ahead -> PostgreSQL.
+# Run from this folder:  sudo docker compose up -d --build
+# Secrets live in deploy/.env on the server (see .env.example); never commit it.
+name: day-ahead
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      # Only HTTPS from Cloudflare; the Caddyfile drops other sources.
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CERT_DIR:-/etc/ssl/cloudflare}:/etc/caddy/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    mem_limit: 128m
+    logging: *logging
+
+  app:
+    build:
+      context: ..
+    image: day-ahead-app:latest
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://db:5432/day_ahead
+      DATABASE_USER: day_ahead
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      # Empty keeps registration closed.
+      ALLOWED_REGISTRATION_EMAIL: ${ALLOWED_REGISTRATION_EMAIL:-}
+    # No published ports: reachable only through Caddy on the internal network.
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 768m
+    logging: *logging
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: day_ahead
+      POSTGRES_USER: day_ahead
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    # No published ports: the database is not reachable from the internet.
+    volumes:
+      - day_ahead_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U day_ahead -d day_ahead"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+    logging: *logging
+
+volumes:
+  day_ahead_db:
+  caddy_data:
+  caddy_config:
