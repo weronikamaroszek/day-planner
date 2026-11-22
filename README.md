@@ -171,6 +171,12 @@ Secrets stay in `deploy/.env` on the server (see `deploy/.env.example`). From th
 sudo docker compose up -d --build
 ```
 
+### Continuous deployment
+
+[`.github/workflows/ci-deploy.yml`](.github/workflows/ci-deploy.yml) runs the frontend checks and the backend unit and integration tests (on a throwaway PostgreSQL) for every push and pull request. When a push to `main` passes, it connects to the server over SSH and checks that the site answers afterwards.
+
+The deploy key in the GitHub secrets can run only one command: `authorized_keys` on the server forces it to [`deploy/update.sh`](deploy/update.sh), installed as `/usr/local/bin/day-ahead-update` and owned by root, which pulls `main` and rebuilds the app. The repository secrets are `DEPLOY_HOST`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`.
+
 ## Roadmap
 
 - Android app with Capacitor
