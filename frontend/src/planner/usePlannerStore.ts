@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { PlannerStorage } from '../plannerStorage.js'
 import { STORAGE_KEY } from './constants'
 import { syncTaskEmoji } from '../taskEmoji.js'
@@ -21,8 +21,30 @@ type PlannerStoreOptions = {
 export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: PlannerStoreOptions) {
   const [store, setStore] = useState<Store>(() => readStore(storage))
   const pinnedIds = new Set(store.notebook.filter((task) => task.pinned).map((task) => task.id))
+  /** A daily task is a plan task that comes from a pinned "All tasks" item. */
   const isDailyTask = (task: PlanTask) =>
     Boolean(task.notebookTaskId && pinnedIds.has(task.notebookTaskId))
+  const pinnedTasks = store.notebook.filter((task) => task.pinned)
+  const tomorrowTasks = store.plans[tomorrowKey] ?? []
+  const isPlannedForTomorrow = (template: NotebookTask) =>
+    tomorrowTasks.some((task) => task.notebookTaskId === template.id)
+  /** "All tasks" items that are not pinned and not yet in tomorrow's plan. */
+  const unplannedNotebook = store.notebook.filter(
+    (template) => !template.pinned && !isPlannedForTomorrow(template),
+  )
+  /** Days to show in History: past days with tasks, and today once something is done. Newest first. */
+  const historyDates = useMemo(
+    () =>
+      Object.keys(store.plans)
+        .filter(
+          (key) =>
+            store.plans[key].length > 0 &&
+            (key < todayKey ||
+              (key === todayKey && store.plans[key].some((task) => task.completed))),
+        )
+        .sort((a, b) => b.localeCompare(a)),
+    [store.plans, todayKey],
+  )
   useEffect(() => {
     storage.setItem(STORAGE_KEY, JSON.stringify(store))
   }, [storage, store])
@@ -203,6 +225,36 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
     notify(alreadyInAllTasks ? 'Moved to All tasks' : 'Added to All tasks')
   }
 
+  function addNotebookItem(title: string, pinned: boolean) {
+    const text = title.trim()
+    if (!text) return
+    setStore((current) => ({
+      ...current,
+      notebook: [{ id: createTaskId(), title: text, emoji: '', pinned }, ...current.notebook],
+    }))
+    notify(pinned ? 'Added to pinned routines' : 'Saved to your list')
+  }
+  function addPlanTask(key: string, title: string) {
+    const text = title.trim()
+    if (!text) return
+    updatePlan(key, (items) => [
+      ...items,
+      { id: createTaskId(), title: text, emoji: '', completed: false },
+    ])
+    notify(key === tomorrowKey ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
+  }
+  function togglePlanTask(key: string, id: string) {
+    updatePlan(key, (items) =>
+      items.map((item) => (item.id === id ? { ...item, completed: !item.completed } : item)),
+    )
+  }
+  function removePlanTask(key: string, id: string) {
+    updatePlan(key, (items) => items.filter((item) => item.id !== id))
+  }
+  function renamePlanTask(key: string, id: string, title: string) {
+    updatePlan(key, (items) => items.map((item) => (item.id === id ? { ...item, title } : item)))
+  }
+
   /** Saves an edited "All tasks" item and copies the change to its open copies in the plans. */
   function updateNotebookTask(
     id: string,
@@ -246,9 +298,16 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
 
   return {
     store,
-    setStore,
+    pinnedTasks,
+    unplannedNotebook,
+    historyDates,
     isDailyTask,
-    updatePlan,
+    isPlannedForTomorrow,
+    addNotebookItem,
+    addPlanTask,
+    togglePlanTask,
+    removePlanTask,
+    renamePlanTask,
     addNotebookTask,
     togglePinned,
     togglePlanPin,
@@ -261,3 +320,5 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
     updatePlanTask,
   }
 }
+
+export type Planner = ReturnType<typeof usePlannerStore>

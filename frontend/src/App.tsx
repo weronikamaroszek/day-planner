@@ -1,32 +1,30 @@
-import { resolveTaskEmoji } from './taskEmoji.js'
-import { guestStorage, type PlannerStorage } from './plannerStorage.js'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { AuthScreen, type AuthMode } from './AuthScreen'
-import { ProfileDialog } from './ProfileDialog'
-import { addDays, dateKey } from './dates.js'
-
-import { AccountButton, AccountMenu } from './account/AccountMenu'
-import { BrandMark } from './components/BrandMark'
-import { CompletedGroup } from './components/CompletedGroup'
-import { EmojiPickerPopover } from './components/EmojiPickerPopover'
-import { EmptyState } from './components/EmptyState'
-import { HelpDialog } from './components/HelpDialog'
-import { HistoryCalendar } from './components/HistoryCalendar'
-import { NotebookRow } from './components/NotebookRow'
-import { PersonalizeDialog } from './components/PersonalizeDialog'
-import { QuickAdd } from './components/QuickAdd'
-import { TaskEditDialog, type EditingTask, type TaskChanges } from './components/TaskEditDialog'
-import { TaskRow } from './components/TaskRow'
-import { HELP_SEEN_KEY, navItems } from './planner/constants'
-import { prettyDate } from './planner/prettyDate'
-import { createTaskId } from './planner/store'
-import { usePreferences } from './planner/usePreferences'
-import { PersonalizeSettings } from './planner/PersonalizeSettings'
-import { useToday } from './planner/useToday'
+import { useEffect, useState } from 'react'
 import { useAccount } from './account/useAccount'
+import { AuthScreen, type AuthMode } from './AuthScreen'
+import { AppHeader } from './components/AppHeader'
+import { HelpDialog } from './components/HelpDialog'
+import { PageHeading } from './components/PageHeading'
+import { PersonalizeDialog } from './components/PersonalizeDialog'
+import { TaskEditDialog, type EditingTask, type TaskChanges } from './components/TaskEditDialog'
+import { addDays, dateKey } from './dates.js'
+import { HistoryPage } from './pages/HistoryPage'
+import { NotebookPage } from './pages/NotebookPage'
+import { PlanPage } from './pages/PlanPage'
+import { RoutinesPage } from './pages/RoutinesPage'
+import { HELP_SEEN_KEY } from './planner/constants'
+import { PersonalizeSettings } from './planner/PersonalizeSettings'
+import { themeStyle } from './planner/theme'
+import type { View } from './planner/types'
 import { usePlannerStore } from './planner/usePlannerStore'
-import type { EmojiPage, PlanTask, View } from './planner/types'
+import { usePreferences } from './planner/usePreferences'
+import { useToday } from './planner/useToday'
+import { guestStorage, type PlannerStorage } from './plannerStorage.js'
+import { ProfileDialog } from './ProfileDialog'
 
+/**
+ * The planner screen. It connects the data hooks (tasks, preferences, account, date)
+ * with the header, the current page and the dialogs.
+ */
 function App({
   storage = guestStorage,
   isGuest = true,
@@ -39,19 +37,12 @@ function App({
   beforeSignOut?: () => Promise<boolean>
 }) {
   const [view, setView] = useState<View>('today')
-  const preferences = usePreferences(storage)
-  const {
-    mobileTextSize,
-    defaultTaskEmoji,
-    accent,
-    colorChosen,
-    pageEmojis,
-    setPageEmojis,
-    checkShape,
-  } = preferences
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null)
   const [editing, setEditing] = useState<EditingTask | null>(null)
-  const [showColorPicker, setShowColorPicker] = useState(false)
+  const [showPersonalize, setShowPersonalize] = useState(false)
+  const [showProfile, setShowProfile] = useState(false)
+  const [pageEmojiPickerOpen, setPageEmojiPickerOpen] = useState(false)
   // Show help once per browser on first use; it stays available under About & help.
   const [showHelp, setShowHelp] = useState(() => {
     try {
@@ -60,369 +51,114 @@ function App({
       return false
     }
   })
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null)
-  const {
-    profile,
-    setProfile,
-    refreshProfile,
-    accountMenu,
-    setAccountMenu,
-    accountError,
-    signOut,
-  } = useAccount({ beforeSignOut, onSessionChanged, onSignedOut: () => setMobileMenuOpen(false) })
-  const [showProfile, setShowProfile] = useState(false)
-  function openAccount(fromMobile = false) {
-    if (!fromMobile || !profile) setMobileMenuOpen(false)
-    setShowColorPicker(false)
-    setEmojiPickerFor(null)
-    if (profile) setAccountMenu((open) => !open)
-    else setAuthMode('login')
-  }
-  function openProfile() {
-    setAccountMenu(false)
-    setMobileMenuOpen(false)
-    setShowProfile(true)
-  }
-  function openHelp() {
-    setShowHelp(true)
-    setShowColorPicker(false)
-    setEmojiPickerFor(null)
-    setMobileMenuOpen(false)
-  }
-  const [showNotebookPicker, setShowNotebookPicker] = useState(false)
-  const [showCompleted, setShowCompleted] = useState(true)
-  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
-  const [emojiPickerFor, setEmojiPickerFor] = useState<EmojiPage | null>(null)
   const [toast, setToast] = useState('')
-  const [historyDate, setHistoryDate] = useState<string | null>(null)
-  const today = useToday()
-  const [historyMonth, setHistoryMonth] = useState(() => dateKey(new Date()).slice(0, 7))
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false)
-    }
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [mobileMenuOpen])
-
-  const todayKey = dateKey(today)
-  const tomorrow = addDays(today, 1)
-  const tomorrowKey = dateKey(tomorrow)
-  const {
-    store,
-    setStore,
-    isDailyTask,
-    updatePlan,
-    addNotebookTask,
-    togglePinned,
-    togglePlanPin,
-    removeNotebookTask,
-    renameNotebookTask,
-    reorderTask,
-    reorderNotebook,
-    addHistoryTaskToAllTasks,
-    updateNotebookTask,
-    updatePlanTask,
-  } = usePlannerStore({ storage, todayKey, tomorrowKey, notify: setToast })
-  const activeKey = view === 'tomorrow' ? tomorrowKey : todayKey
-  const planTasks = store.plans[activeKey] ?? []
-  const pinnedFirst = (a: PlanTask, b: PlanTask) => Number(isDailyTask(b)) - Number(isDailyTask(a))
-  const openPlanTasks = planTasks.filter((task) => !task.completed).sort(pinnedFirst)
-  const completedPlanTasks = planTasks.filter((task) => task.completed).sort(pinnedFirst)
-  const completed = planTasks.filter((task) => task.completed).length
-  const historyItems = useMemo(
-    () =>
-      Object.keys(store.plans)
-        .filter(
-          (key) =>
-            store.plans[key].length > 0 &&
-            (key < todayKey ||
-              (key === todayKey && store.plans[key].some((task) => task.completed))),
-        )
-        .sort((a, b) => b.localeCompare(a)),
-    [store.plans, todayKey],
-  )
-  const selectedHistoryKey = historyDate ?? historyItems.find((key) => key.startsWith(historyMonth))
-  const selectedHistoryTasks = selectedHistoryKey ? (store.plans[selectedHistoryKey] ?? []) : []
-  const pinnedTasks = store.notebook.filter((task) => task.pinned)
-  const tomorrowTasks = store.plans[tomorrowKey] ?? []
-  const unplannedNotebook = store.notebook.filter(
-    (template) =>
-      !template.pinned && !tomorrowTasks.some((task) => task.notebookTaskId === template.id),
-  )
-
   useEffect(() => {
     if (!toast) return
     const timeout = window.setTimeout(() => setToast(''), 2600)
     return () => window.clearTimeout(timeout)
   }, [toast])
 
-  function saveEditedTask(changes: TaskChanges) {
-    if (!editing) return
-    if (editing.target === 'notebook') updateNotebookTask(editing.task.id, changes)
-    else updatePlanTask(activeKey, editing.task.id, changes)
-    setEditing(null)
+  const today = useToday()
+  const tomorrow = addDays(today, 1)
+  const todayKey = dateKey(today)
+  const tomorrowKey = dateKey(tomorrow)
+  const preferences = usePreferences(storage)
+  const { defaultTaskEmoji, accent, pageEmojis, setPageEmojis, checkShape } = preferences
+  const planner = usePlannerStore({ storage, todayKey, tomorrowKey, notify: setToast })
+  const account = useAccount({
+    beforeSignOut,
+    onSessionChanged,
+    onSignedOut: () => setMobileMenuOpen(false),
+  })
+
+  const openCount = (key: string) =>
+    (planner.store.plans[key] ?? []).filter((task) => !task.completed).length
+  const navCounts: Partial<Record<View, number>> = {
+    today: openCount(todayKey),
+    tomorrow: openCount(tomorrowKey),
+    notebook: planner.unplannedNotebook.length || undefined,
+    routines: planner.pinnedTasks.length || undefined,
   }
-  function quickAdd(title: string) {
-    const text = title.trim()
-    if (!text) return
-    if (view === 'notebook' || view === 'routines') {
-      setStore((current) => ({
-        ...current,
-        notebook: [
-          { id: createTaskId(), title: text, emoji: '', pinned: view === 'routines' },
-          ...current.notebook,
-        ],
-      }))
-      setToast(view === 'routines' ? 'Added to pinned routines' : 'Saved to your list')
-    } else {
-      updatePlan(activeKey, (items) => [
-        ...items,
-        { id: createTaskId(), title: text, emoji: '', completed: false },
-      ])
-      setToast(view === 'tomorrow' ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
+
+  function navigate(next: View) {
+    setAuthMode(null)
+    setView(next)
+    setMobileMenuOpen(false)
+    setPageEmojiPickerOpen(false)
+  }
+  function openAccount(fromMobile: boolean) {
+    if (!fromMobile || !account.profile) setMobileMenuOpen(false)
+    setShowPersonalize(false)
+    setPageEmojiPickerOpen(false)
+    if (account.profile) account.setAccountMenu((open) => !open)
+    else setAuthMode('login')
+  }
+  function openProfile() {
+    account.setAccountMenu(false)
+    setMobileMenuOpen(false)
+    setShowProfile(true)
+  }
+  function openHelp() {
+    setShowHelp(true)
+    setShowPersonalize(false)
+    setPageEmojiPickerOpen(false)
+    setMobileMenuOpen(false)
+  }
+  function closeHelp() {
+    setShowHelp(false)
+    try {
+      window.localStorage.setItem(HELP_SEEN_KEY, '1')
+    } catch {
+      /* Help may show again next time. */
     }
   }
-
-  const pageTitle =
-    view === 'today'
-      ? 'Today’s plan'
-      : view === 'tomorrow'
-        ? 'Tomorrow’s plan'
-        : view === 'notebook'
-          ? 'All tasks'
-          : view === 'routines'
-            ? 'Pinned'
-            : 'History'
-  const emojiPage: EmojiPage = view
-  const subtitle =
-    view === 'today'
-      ? 'You made this plan yesterday.'
-      : view === 'tomorrow'
-        ? 'Start each day with a plan.'
-        : view === 'notebook'
-          ? 'Capture it now. Find time for it later.'
-          : view === 'routines'
-            ? 'Habits that stay with you.'
-            : 'Completed tasks and plans from previous days.'
-  const channels = [1, 3, 5]
-    .map((start) => parseInt(accent.slice(start, start + 2), 16) / 255)
-    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
-  const accentInk =
-    channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722 > 0.179
-      ? '#17211c'
-      : '#ffffff'
-  const shellStyle = {
-    '--accent': accent,
-    '--accent-ink': accentInk,
-    '--check-radius':
-      checkShape === 'circle'
-        ? '50%'
-        : checkShape === 'square'
-          ? '1px'
-          : checkShape === 'rounded'
-            ? '5px'
-            : '2px',
-  } as CSSProperties
-
-  const renderPlanTask = (task: PlanTask) => (
-    <TaskRow
-      defaultEmoji={defaultTaskEmoji}
-      key={task.id}
-      task={task}
-      isPinned={Boolean(
-        task.notebookTaskId &&
-        store.notebook.some((item) => item.id === task.notebookTaskId && item.pinned),
-      )}
-      onTogglePin={() => togglePlanPin(task)}
-      dragging={draggedTaskId === task.id}
-      onDragStart={() => setDraggedTaskId(task.id)}
-      onDragEnd={() => setDraggedTaskId(null)}
-      onReorder={(sourceId, targetId = task.id) => reorderTask(sourceId, targetId, activeKey)}
-      onToggle={() =>
-        updatePlan(activeKey, (items) =>
-          items.map((item) =>
-            item.id === task.id ? { ...item, completed: !item.completed } : item,
-          ),
-        )
-      }
-      onDelete={() => updatePlan(activeKey, (items) => items.filter((item) => item.id !== task.id))}
-      onRename={(title) =>
-        updatePlan(activeKey, (items) =>
-          items.map((item) => (item.id === task.id ? { ...item, title } : item)),
-        )
-      }
-      onEdit={() => setEditing({ target: 'plan', task })}
-    />
-  )
+  function saveEditedTask(changes: TaskChanges) {
+    if (!editing) return
+    const dayKey = view === 'tomorrow' ? tomorrowKey : todayKey
+    if (editing.target === 'notebook') planner.updateNotebookTask(editing.task.id, changes)
+    else planner.updatePlanTask(dayKey, editing.task.id, changes)
+    setEditing(null)
+  }
 
   return (
     <div
       className={'app-shell' + (authMode ? ' showing-auth' : '')}
-      style={shellStyle}
-      data-background={colorChosen ? 'accent' : 'neutral'}
+      style={themeStyle(accent, checkShape)}
+      data-background={preferences.colorChosen ? 'accent' : 'neutral'}
       data-check-shape={checkShape}
-      data-mobile-text-size={mobileTextSize}
+      data-mobile-text-size={preferences.mobileTextSize}
     >
-      <header className="topbar">
-        <button
-          className="mobile-menu-toggle"
-          type="button"
-          aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="main-navigation"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-        >
-          <span />
-          <span />
-          <span />
-        </button>
-        <a
-          className="brand"
-          href="#today"
-          aria-label="Day Ahead"
-          onClick={(event) => {
-            event.preventDefault()
-            setAuthMode(null)
-            setView('today')
-          }}
-        >
-          <BrandMark />
-        </a>
-        <nav
-          className={'main-nav ' + (mobileMenuOpen ? 'mobile-menu-open' : '')}
-          id="main-navigation"
-          aria-label="Main navigation"
-        >
-          <div className="mobile-drawer-heading">
-            <div className="drawer-date">
-              <span aria-hidden="true">☼</span>
-              {prettyDate(today, { weekday: 'short', month: 'short', day: 'numeric' })}
-            </div>
-            <button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}>
-              ×
-            </button>
-          </div>
-          <div className="topbar-tools">
-            <button type="button" className="help-button" aria-haspopup="dialog" onClick={openHelp}>
-              <span aria-hidden="true">💡</span> About &amp; help
-            </button>
-            <div className="desktop-account-control">
-              <AccountButton
-                className="sign-in-button"
-                profile={profile}
-                menuOpen={accountMenu}
-                onClick={() => openAccount()}
-              />
-              {accountMenu && profile && (
-                <AccountMenu
-                  className="account-menu desktop-account-menu"
-                  error={accountError}
-                  onProfile={openProfile}
-                  onSignOut={() => void signOut()}
-                />
-              )}
-            </div>
-            <div className="color-control">
-              <button
-                className="color-button"
-                aria-expanded={showColorPicker}
-                aria-label="Personalize colors and checkboxes"
-                onClick={() => {
-                  setMobileMenuOpen(false)
-                  setShowColorPicker(true)
-                }}
-              >
-                <span className="color-button-dot" style={{ background: accent }} />
-                Personalize
-              </button>
-            </div>
-            <div className="date-pill">
-              <span>☼</span>
-              {prettyDate(today, { weekday: 'short', month: 'short', day: 'numeric' })}
-            </div>
-          </div>
-          <div className="nav-links">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                className={'nav-item ' + (view === item.id ? 'active' : '')}
-                onClick={() => {
-                  setAuthMode(null)
-                  setView(item.id)
-                  setHistoryDate(null)
-                  setShowNotebookPicker(false)
-                  setShowCompleted(true)
-                  setMobileMenuOpen(false)
-                }}
-              >
-                <span className="nav-emoji" aria-hidden="true">
-                  {pageEmojis[item.id]}
-                </span>
-                <span>{item.label}</span>
-                {(item.id === 'today' || item.id === 'tomorrow') && (
-                  <span className="nav-count">
-                    {
-                      (store.plans[item.id === 'today' ? todayKey : tomorrowKey] ?? []).filter(
-                        (task) => !task.completed,
-                      ).length
-                    }
-                  </span>
-                )}
-                {item.id === 'notebook' && unplannedNotebook.length > 0 && (
-                  <span className="nav-count">{unplannedNotebook.length}</span>
-                )}
-                {item.id === 'routines' && pinnedTasks.length > 0 && (
-                  <span className="nav-count">{pinnedTasks.length}</span>
-                )}
-              </button>
-            ))}
-          </div>
-          <AccountButton
-            className="sign-in-button mobile-drawer-sign-in"
-            profile={profile}
-            menuOpen={accountMenu}
-            onClick={() => openAccount(true)}
-          />
-          {accountMenu && profile && (
-            <AccountMenu
-              className="mobile-account-menu"
-              error={accountError}
-              onProfile={openProfile}
-              onSignOut={() => void signOut()}
-            />
-          )}
-          <button
-            type="button"
-            className="help-button mobile-drawer-help"
-            aria-haspopup="dialog"
-            onClick={openHelp}
-          >
-            <span aria-hidden="true">💡</span> About &amp; help
-          </button>
-        </nav>
-      </header>
-      {mobileMenuOpen && (
-        <button
-          className="mobile-menu-backdrop"
-          type="button"
-          aria-label="Close menu"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
+      <AppHeader
+        view={view}
+        today={today}
+        accent={accent}
+        pageEmojis={pageEmojis}
+        navCounts={navCounts}
+        account={{
+          profile: account.profile,
+          menuOpen: account.accountMenu,
+          error: account.accountError,
+          onOpen: openAccount,
+          onOpenProfile: openProfile,
+          onSignOut: () => void account.signOut(),
+        }}
+        menuOpen={mobileMenuOpen}
+        onMenuOpenChange={setMobileMenuOpen}
+        onHome={() => navigate('today')}
+        onNavigate={navigate}
+        onOpenHelp={openHelp}
+        personalizeOpen={showPersonalize}
+        onOpenPersonalize={() => {
+          setMobileMenuOpen(false)
+          setShowPersonalize(true)
+        }}
+      />
 
-      {showProfile && profile && (
+      {showProfile && account.profile && (
         <ProfileDialog
-          profile={profile}
+          profile={account.profile}
           onClose={() => setShowProfile(false)}
-          onSaved={setProfile}
+          onSaved={account.setProfile}
         />
       )}
       {authMode ? (
@@ -435,300 +171,53 @@ function App({
             setAuthMode(null)
             setView('today')
             onSessionChanged?.()
-            void refreshProfile()
+            void account.refreshProfile()
           }}
         />
       ) : (
         <main className="page-content">
-          <section className="page-heading">
-            <div className="page-title-group">
-              {emojiPage && (
-                <div className="page-emoji-control">
-                  <button
-                    className="page-emoji-trigger"
-                    aria-label="Choose a page emoji"
-                    title="Choose a page emoji"
-                    aria-expanded={emojiPickerFor === emojiPage}
-                    onClick={() =>
-                      setEmojiPickerFor((current) => (current === emojiPage ? null : emojiPage))
-                    }
-                  >
-                    {pageEmojis[emojiPage]}
-                  </button>
-                  {emojiPickerFor === emojiPage && (
-                    <EmojiPickerPopover
-                      onClose={() => setEmojiPickerFor(null)}
-                      onPick={(emoji) => {
-                        setPageEmojis((current) => ({ ...current, [emojiPage]: emoji }))
-                        setEmojiPickerFor(null)
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-              <div>
-                <h1>{pageTitle}</h1>
-                <p>{subtitle}</p>
-              </div>
-            </div>
-          </section>
-
+          <PageHeading
+            view={view}
+            emoji={pageEmojis[view]}
+            pickerOpen={pageEmojiPickerOpen}
+            onTogglePicker={setPageEmojiPickerOpen}
+            onPickEmoji={(emoji) => setPageEmojis((current) => ({ ...current, [view]: emoji }))}
+          />
           {view === 'history' ? (
-            <section className="history-layout">
-              <HistoryCalendar
-                month={historyMonth}
-                planDates={historyItems}
-                selectedDate={selectedHistoryKey}
-                todayKey={todayKey}
-                onMonthChange={(month) => {
-                  setHistoryMonth(month)
-                  setHistoryDate(null)
-                  setShowCompleted(true)
-                }}
-                onSelect={(key) => {
-                  setHistoryDate(key)
-                  setShowCompleted(true)
-                }}
-              />
-              <div className="history-detail">
-                <div className="section-title-row">
-                  <h2>
-                    {selectedHistoryKey
-                      ? prettyDate(new Date(selectedHistoryKey + 'T12:00:00'), {
-                          weekday: 'long',
-                          month: 'long',
-                          day: 'numeric',
-                        })
-                      : 'No saved plans this month'}
-                  </h2>
-                </div>
-                <div className="task-scroll" role="region" aria-label="Past tasks" tabIndex={0}>
-                  {selectedHistoryTasks.length ? (
-                    <>
-                      {selectedHistoryTasks.some((task) => !task.completed) && (
-                        <div className="task-list">
-                          {selectedHistoryTasks
-                            .filter((task) => !task.completed)
-                            .map((task) => (
-                              <TaskRow
-                                defaultEmoji={defaultTaskEmoji}
-                                key={task.id}
-                                task={task}
-                                history
-                                onRestore={() =>
-                                  selectedHistoryKey &&
-                                  addHistoryTaskToAllTasks(task, selectedHistoryKey)
-                                }
-                              />
-                            ))}
-                        </div>
-                      )}
-                      {selectedHistoryTasks.some((task) => task.completed) && (
-                        <CompletedGroup
-                          tasks={selectedHistoryTasks.filter((task) => task.completed)}
-                          open={showCompleted}
-                          onToggle={() => setShowCompleted((value) => !value)}
-                          renderTask={(task) => (
-                            <TaskRow
-                              defaultEmoji={defaultTaskEmoji}
-                              key={task.id}
-                              task={task}
-                              history
-                              onRestore={() =>
-                                selectedHistoryKey &&
-                                addHistoryTaskToAllTasks(task, selectedHistoryKey)
-                              }
-                            />
-                          )}
-                        />
-                      )}
-                    </>
-                  ) : (
-                    <EmptyState
-                      title="No plan selected"
-                      body="Choose a highlighted day to see its tasks."
-                    />
-                  )}
-                </div>
-              </div>
-            </section>
+            <HistoryPage planner={planner} todayKey={todayKey} defaultEmoji={defaultTaskEmoji} />
           ) : view === 'routines' ? (
-            <>
-              <section className="list-section routine-section">
-                <div className="section-title-row">
-                  <div>
-                    <h2>Daily routines</h2>
-                  </div>
-                  <span className="task-total">{pinnedTasks.length}</span>
-                </div>
-                <div className="task-scroll" role="region" aria-label="Tasks" tabIndex={0}>
-                  {pinnedTasks.length ? (
-                    <div className="task-list">
-                      {pinnedTasks.map((task) => (
-                        <NotebookRow
-                          defaultEmoji={defaultTaskEmoji}
-                          key={task.id}
-                          task={task}
-                          onAdd={() => addNotebookTask(task)}
-                          onTogglePin={() => togglePinned(task)}
-                          onEdit={() => setEditing({ target: 'notebook', task })}
-                          onRename={(title) => renameNotebookTask(task.id, title)}
-                          onDelete={() => removeNotebookTask(task)}
-                          alreadyPlanned={Boolean(
-                            tomorrowTasks.some((item) => item.notebookTaskId === task.id),
-                          )}
-                          dragging={draggedTaskId === task.id}
-                          onDragStart={() => setDraggedTaskId(task.id)}
-                          onDragEnd={() => setDraggedTaskId(null)}
-                          onReorder={(sourceId, targetId = task.id) =>
-                            reorderNotebook(sourceId, targetId)
-                          }
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="empty-inline">
-                      Pin a task from All tasks to make it part of each new day.
-                    </div>
-                  )}
-                </div>
-                <QuickAdd onSubmit={quickAdd} />
-              </section>
-            </>
+            <RoutinesPage
+              planner={planner}
+              defaultEmoji={defaultTaskEmoji}
+              onEdit={(task) => setEditing({ target: 'notebook', task })}
+            />
           ) : view === 'notebook' ? (
-            <>
-              <section className="list-section">
-                <div className="section-title-row">
-                  <div>
-                    <h2>Unplanned tasks</h2>
-                  </div>
-                  <span className="task-total">{unplannedNotebook.length}</span>
-                </div>
-                <div className="task-scroll" role="region" aria-label="Tasks" tabIndex={0}>
-                  {unplannedNotebook.length ? (
-                    <div className="task-list">
-                      {unplannedNotebook.map((task) => (
-                        <NotebookRow
-                          defaultEmoji={defaultTaskEmoji}
-                          key={task.id}
-                          task={task}
-                          onEdit={() => setEditing({ target: 'notebook', task })}
-                          onRename={(title) => renameNotebookTask(task.id, title)}
-                          onDelete={() => removeNotebookTask(task)}
-                          dragging={draggedTaskId === task.id}
-                          onDragStart={() => setDraggedTaskId(task.id)}
-                          onDragEnd={() => setDraggedTaskId(null)}
-                          onReorder={(sourceId, targetId = task.id) =>
-                            reorderNotebook(sourceId, targetId)
-                          }
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="empty-inline">No tasks waiting to be planned.</div>
-                  )}
-                </div>
-                <QuickAdd onSubmit={quickAdd} showCheckbox={false} />
-              </section>
-            </>
+            <NotebookPage
+              planner={planner}
+              defaultEmoji={defaultTaskEmoji}
+              onEdit={(task) => setEditing({ target: 'notebook', task })}
+            />
           ) : (
-            <>
-              <section className="list-section plan-section">
-                <div className="section-title-row">
-                  <div>
-                    <span className="section-hint">
-                      {prettyDate(view === 'tomorrow' ? tomorrow : today)}{' '}
-                      <span className="muted-separator">·</span> {planTasks.length}{' '}
-                      {planTasks.length === 1 ? 'item' : 'items'}
-                    </span>
-                  </div>
-                  <span className="simple-progress">
-                    {completed}/{planTasks.length} done
-                  </span>
-                </div>
-                <div className="task-scroll" role="region" aria-label="Planned tasks" tabIndex={0}>
-                  {openPlanTasks.length > 0 && (
-                    <div className="task-list">{openPlanTasks.map(renderPlanTask)}</div>
-                  )}
-                  {openPlanTasks.length === 0 && completedPlanTasks.length === 0 && (
-                    <EmptyState
-                      title="Nothing planned yet"
-                      body={
-                        view === 'today'
-                          ? 'Your plan will show up here.'
-                          : 'Choose a task below or add a new one.'
-                      }
-                    />
-                  )}
-                  <QuickAdd onSubmit={quickAdd} />
-                  {completedPlanTasks.length > 0 && (
-                    <CompletedGroup
-                      tasks={completedPlanTasks}
-                      open={showCompleted}
-                      onToggle={() => setShowCompleted((value) => !value)}
-                      renderTask={renderPlanTask}
-                    />
-                  )}
-                </div>
-                <div className="choose-notebook">
-                  <button
-                    className="choose-notebook-button"
-                    aria-expanded={showNotebookPicker}
-                    onClick={() => setShowNotebookPicker((open) => !open)}
-                  >
-                    <span aria-hidden="true">{showNotebookPicker ? '−' : '+'}</span>
-                    <span className="choose-notebook-label">
-                      {showNotebookPicker ? 'Close' : 'Choose from'}{' '}
-                      <span aria-hidden="true">{pageEmojis.notebook}</span> All tasks
-                    </span>
-                  </button>
-                  {showNotebookPicker && (
-                    <div className="notebook-picker">
-                      {unplannedNotebook.length ? (
-                        unplannedNotebook.map((task) => (
-                          <div className="picker-row" key={task.id}>
-                            <span className="task-emoji">
-                              {resolveTaskEmoji(task.emoji, defaultTaskEmoji)}
-                            </span>
-                            <span>{task.title}</span>
-                            <button
-                              className="plan-button"
-                              onClick={() => addNotebookTask(task, activeKey)}
-                            >
-                              Add to plan <span>+</span>
-                            </button>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="picker-empty">No unplanned tasks. Add one in All tasks.</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </section>
-            </>
+            <PlanPage
+              key={view}
+              planner={planner}
+              date={view === 'tomorrow' ? tomorrow : today}
+              dayKey={view === 'tomorrow' ? tomorrowKey : todayKey}
+              isToday={view === 'today'}
+              defaultEmoji={defaultTaskEmoji}
+              notebookEmoji={pageEmojis.notebook}
+              onEdit={(task) => setEditing({ target: 'plan', task })}
+            />
           )}
         </main>
       )}
-      {showColorPicker && (
-        <PersonalizeDialog onClose={() => setShowColorPicker(false)}>
+
+      {showPersonalize && (
+        <PersonalizeDialog onClose={() => setShowPersonalize(false)}>
           <PersonalizeSettings preferences={preferences} notify={setToast} />
         </PersonalizeDialog>
       )}
-      {showHelp && (
-        <HelpDialog
-          isGuest={isGuest}
-          onClose={() => {
-            setShowHelp(false)
-            try {
-              window.localStorage.setItem(HELP_SEEN_KEY, '1')
-            } catch {
-              /* Help may show again next time. */
-            }
-          }}
-        />
-      )}
-
+      {showHelp && <HelpDialog isGuest={isGuest} onClose={closeHelp} />}
       {editing && (
         <TaskEditDialog
           key={editing.task.id}
