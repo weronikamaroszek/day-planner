@@ -3834,9 +3834,11 @@ body,
   border-top: 1px solid var(--accent-line);
   font-size: var(--planner-copy-size);
 }
+/* "About me" uses the same title style as "How to use". */
 .help-about h3 {
-  margin: 0 0 4px;
-  font: 500 20px var(--serif);
+  margin: 0 0 8px;
+  font: 500 30px var(--serif);
+  text-align: center;
 }
 .help-about p {
   margin: 10px 0 0;
@@ -3898,7 +3900,8 @@ body,
   .help-content {
     padding: 18px;
   }
-  .help-heading h2 {
+  .help-heading h2,
+  .help-about h3 {
     font-size: 32px;
   }
 }
