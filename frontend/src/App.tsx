@@ -3,7 +3,7 @@ import { AnchoredEmojiPopover } from './AnchoredEmojiPopover'
 import { guestStorage, type PlannerStorage } from './plannerStorage.js'
 import { Suspense, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { AuthScreen, type AuthMode } from './AuthScreen'
-import { ProfileDialog, csrfHeaders, type Profile } from './ProfileDialog'
+import { ProfileDialog } from './ProfileDialog'
 import { addDays, dateKey } from './dates.js'
 
 import { BrandMark } from './components/BrandMark'
@@ -21,6 +21,8 @@ import { HELP_SEEN_KEY, STORAGE_KEY, navItems, palettes } from './planner/consta
 import { prettyDate } from './planner/prettyDate'
 import { createTaskId, readStore } from './planner/store'
 import { usePreferences } from './planner/usePreferences'
+import { useToday } from './planner/useToday'
+import { useAccount } from './account/useAccount'
 import type {
   ComposerTarget,
   EmojiPage,
@@ -77,66 +79,16 @@ function App({
     }
   })
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [accountMenu, setAccountMenu] = useState(false)
-  useEffect(() => {
-    if (!accountMenu) return
-    const closeOutside = (event: PointerEvent) => {
-      const target = event.target
-      if (
-        !(target instanceof Element) ||
-        !target.closest('.desktop-account-control, .mobile-drawer-sign-in, .mobile-account-menu')
-      ) {
-        setAccountMenu(false)
-      }
-    }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAccountMenu(false)
-    }
-    document.addEventListener('pointerdown', closeOutside, true)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside, true)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [accountMenu])
+  const {
+    profile,
+    setProfile,
+    refreshProfile,
+    accountMenu,
+    setAccountMenu,
+    accountError,
+    signOut,
+  } = useAccount({ beforeSignOut, onSessionChanged, onSignedOut: () => setMobileMenuOpen(false) })
   const [showProfile, setShowProfile] = useState(false)
-  const [accountError, setAccountError] = useState('')
-  async function refreshProfile() {
-    try {
-      const response = await fetch('/api/profile', { credentials: 'same-origin' })
-      if (response.ok) setProfile((await response.json()) as Profile)
-      else setProfile(null)
-    } catch {
-      setProfile(null)
-    }
-  }
-  useEffect(() => {
-    void refreshProfile()
-  }, [])
-  async function signOut() {
-    try {
-      if (beforeSignOut && !(await beforeSignOut())) {
-        setAccountError(
-          'Your changes are not saved yet. Please resolve the save error before signing out.',
-        )
-        return
-      }
-      const response = await fetch('/api/logout', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: await csrfHeaders(),
-      })
-      if (!response.ok) throw new Error('logout failed')
-      setProfile(null)
-      setAccountMenu(false)
-      setMobileMenuOpen(false)
-      setAccountError('')
-      onSessionChanged?.()
-    } catch {
-      setAccountError('Could not sign out. Please try again.')
-    }
-  }
   function openAccount(fromMobile = false) {
     if (!fromMobile || !profile) setMobileMenuOpen(false)
     setShowColorPicker(false)
@@ -151,7 +103,7 @@ function App({
   const [emojiPickerFor, setEmojiPickerFor] = useState<EmojiPage | null>(null)
   const [toast, setToast] = useState('')
   const [historyDate, setHistoryDate] = useState<string | null>(null)
-  const [today, setToday] = useState(() => new Date())
+  const today = useToday()
   const [historyMonth, setHistoryMonth] = useState(() => dateKey(new Date()).slice(0, 7))
 
   useEffect(() => {
@@ -204,24 +156,6 @@ function App({
   useEffect(() => {
     storage.setItem(STORAGE_KEY, JSON.stringify(store))
   }, [store])
-  useEffect(() => {
-    const now = new Date()
-    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-    const timeout = window.setTimeout(
-      () => setToday(new Date()),
-      nextMidnight.getTime() - now.getTime() + 50,
-    )
-    const refreshDate = () => {
-      if (document.visibilityState === 'visible') setToday(new Date())
-    }
-    document.addEventListener('visibilitychange', refreshDate)
-    window.addEventListener('focus', refreshDate)
-    return () => {
-      window.clearTimeout(timeout)
-      document.removeEventListener('visibilitychange', refreshDate)
-      window.removeEventListener('focus', refreshDate)
-    }
-  }, [todayKey])
   useEffect(() => {
     setStore((current) => {
       let changed = false
