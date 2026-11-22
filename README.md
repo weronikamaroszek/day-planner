@@ -4,12 +4,16 @@
 
 Day Ahead is a full-stack daily planner. In the evening you pick tasks for tomorrow; the next day that plan becomes Today, and unfinished tasks wait in History instead of silently rolling over.
 
+Live: [dayahead.weronikadev.com](https://dayahead.weronikadev.com) – guest mode works without an account.
+
 ## Features
 
 - **Today, Tomorrow, All tasks, Pinned and History** views
-- Day change based on dates and the user's time zone, not on moving records at midnight
+- Day change based on the local date, not on moving records at midnight
+- Pinned routines that are added to every new day automatically
 - Reordering by drag and drop, including touch on phones
-- Emoji per task and a personal accent colour
+- Emoji per task, a personal accent colour and checkbox shape
+- **English, Polish and Swedish**, chosen from the browser's language settings
 - **Guest mode** – data stays in the browser, no account needed
 - **Accounts** – the planner and settings are saved to the server and shared between devices
 - **Sync conflict handling** – returning to the app loads newer data from other devices; if both devices changed data, the user chooses which version to keep
@@ -19,26 +23,88 @@ Day Ahead is a full-stack daily planner. In the evening you pick tasks for tomor
 
 | Layer | Technologies |
 |---|---|
-| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring JDBC (JdbcTemplate), Spring Session JDBC |
+| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring JDBC (JdbcTemplate), Bean Validation, Spring Session JDBC |
 | Database | PostgreSQL, Flyway migrations |
 | Frontend | React 19, TypeScript, Vite |
-| Infrastructure | Docker (multi-stage build), Docker Compose |
-| Tests | JUnit, Spring Boot Test, Node test runner |
+| Infrastructure | Docker (multi-stage build), Docker Compose, Caddy, Cloudflare |
+| Tests | JUnit 5, Spring Boot Test with MockMvc, integration tests on PostgreSQL, Node test runner |
+| Code style | Prettier (frontend) |
 
 ## Architecture
 
-```text
-backend/   Spring Boot REST API (/api/...) and Flyway migrations
-frontend/  React + TypeScript single-page app
-Dockerfile one image: the built frontend is served by Spring Boot next to /api
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI["React app<br/>pages · components"]
+        Hooks["Hooks<br/>usePlannerStore · usePreferences<br/>useAccount · useToday"]
+        Guest[("localStorage<br/>guest data")]
+        Sync["AccountWorkspace<br/>sync with revision"]
+        UI --> Hooks
+        Hooks -->|guest| Guest
+        Hooks -->|account| Sync
+    end
+
+    subgraph Server["Linux server (Docker Compose)"]
+        Caddy["Caddy<br/>HTTPS, Cloudflare IPs only"]
+        subgraph App["Spring Boot"]
+            Static["Built frontend<br/>(same origin)"]
+            Controllers["Controllers<br/>HTTP and status codes"]
+            Services["Services<br/>rules and transactions"]
+            Repos["Repositories<br/>SQL via JdbcTemplate"]
+            Controllers --> Services --> Repos
+        end
+        DB[("PostgreSQL<br/>planner tables · sessions")]
+        Caddy --> Static
+        Caddy --> Controllers
+        Repos --> DB
+    end
+
+    Sync -->|"/api, session cookie + CSRF"| Caddy
 ```
 
-Security choices:
+### Frontend (`frontend/src`)
 
-- Session cookies (HttpOnly, SameSite, Secure in production) stored in PostgreSQL, so sign-in survives restarts
-- CSRF protection and rate limiting on sign-in and registration
+```text
+App.tsx            connects the hooks with the header, the current page and the dialogs
+AccountWorkspace   decides between guest and account data and syncs account changes
+pages/             one file per page: PlanPage, NotebookPage, RoutinesPage, HistoryPage
+components/        header, task rows, dialogs, calendar, emoji picker
+planner/           data and logic: types, storage, usePlannerStore, usePreferences, useToday
+account/           sign-in, profile, account menu, CSRF header
+i18n/              en.ts, pl.ts, sv.ts and the language choice
+```
+
+The hooks own the data and the rules; pages and components only display it and call named actions such as `addPlanTask` or `togglePinned`.
+
+### Backend (`backend/src/main/java/com/dayahead`)
+
+```text
+planner/   PlannerController → PlannerService → PlannerRepository
+           PlannerData (request/response record with Bean Validation)
+           PlannerValidator (rules that compare fields)
+account/   registration, sign-in, profile (controller → service → AccountRepository)
+security/  Spring Security configuration, rate limiting, password hashing
+```
+
+## Design decisions
+
+- **One image, one origin.** The built frontend is served by Spring Boot next to `/api`. There is no CORS to configure, and the session cookie can stay `SameSite` and `HttpOnly`.
+- **The browser sends the whole planner, with a revision number.** A save replaces one account's planner in a single transaction and only succeeds if it is based on the newest revision (optimistic locking). An older copy gets `409 Conflict`, and the user decides which version wins. This keeps the API to three endpoints and works well offline; the trade-off is that each save sends the whole planner, so its size is limited (1 MB).
+- **Guest first.** Without an account everything is stored in `localStorage`. The first sign-in imports the guest planner once, and only into an empty account, so an import can never overwrite data.
+- **JdbcTemplate instead of JPA.** The schema is small and every query is scoped to one account. Plain SQL keeps those queries explicit, and Spring Data JPA was removed because no part of the app used it.
+- **Account isolation in the database.** Tables use composite keys `(user_id, id)`, so a plan item cannot point to another account's task, even through a bug in the code. An integration test checks this.
+- **Strict input.** Request fields are checked with Bean Validation, cross-field rules in `PlannerValidator`, and Jackson is configured not to convert types silently (`1` is not accepted as `"1"`).
+- **Server-side sessions instead of JWT.** Sessions live in PostgreSQL (Spring Session JDBC), survive restarts and can be ended on the server at sign-out.
+- **Translations without a library.** Each language is a typed TypeScript object; the compiler fails if Polish or Swedish misses a text. Word forms after numbers use `Intl.PluralRules`.
+
+## Security
+
+- Session cookies (HttpOnly, SameSite, Secure in production) stored in PostgreSQL
+- CSRF protection on every request that changes data, and rate limiting on sign-in and registration
 - Registration closed by default; it can be opened for a single configured email
+- Passwords hashed with PBKDF2 using Spring Security's defaults (see `PasswordConfiguration`)
 - Configuration and secrets come only from environment variables
+- In production only Caddy is reachable, and only from Cloudflare's IP ranges
 
 ## Run locally
 
@@ -63,17 +129,27 @@ Requirements: Docker Desktop and Node.js.
 
 To create an account locally, set `ALLOWED_REGISTRATION_EMAIL` in `.env` before starting Compose. Database and backend ports listen only on `127.0.0.1`. PostgreSQL data is kept in the `day_ahead_db` Docker volume; removing the volume deletes it.
 
-## Tests
+## Tests and code style
+
+Frontend unit tests (the Node test runner runs the TypeScript files directly, so a recent Node.js is needed):
 
 ```bash
 cd frontend && npm test
 ```
 
+Formatting check (`npm run format` fixes it):
+
+```bash
+cd frontend && npm run format:check
+```
+
+Backend unit and MockMvc tests:
+
 ```bash
 cd backend && mvn test
 ```
 
-Database integration test (needs Docker):
+Backend integration tests against a real PostgreSQL database (needs Docker):
 
 ```bash
 docker compose --profile test run --rm integration-test
