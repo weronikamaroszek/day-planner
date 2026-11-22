@@ -3123,8 +3123,9 @@ body,
   max-width: 100%;
   overflow: visible;
 }
-/* In a short desktop window the list would shrink to almost nothing, so the whole page scrolls. */
-@media (min-width: 761px) and (max-height: 800px) {
+/* On desktop the whole page scrolls, so a mouse wheel or touchpad works anywhere on it.
+   (Phones keep the fixed layout in which only the task list scrolls.) */
+@media (min-width: 761px) {
   html,
   body,
   #root {
