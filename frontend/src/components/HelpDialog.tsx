@@ -74,14 +74,6 @@ export function HelpDialog({
               >
                 LinkedIn
               </a>
-              <span aria-hidden="true"> · </span>
-              <a
-                href="https://github.com/weronikamaroszek/day-planner"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t.help.code}
-              </a>
             </p>
           </footer>
         </div>

@@ -158,7 +158,6 @@ export const sv: Messages = {
     close: 'Stäng hjälpen',
     about:
       'Jag älskar att planera och ordna mina tankar på ett kreativt sätt. Jag byggde Day Ahead för mig själv, men den kanske kan vara till nytta för dig också.',
-    code: 'Koden på GitHub',
     guestData: {
       title: 'Dina data',
       body: 'Som gäst sparas dina planer bara i den här webbläsaren. De syns inte på andra enheter, och om du rensar webbläsarens data försvinner de.',
