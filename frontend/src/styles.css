@@ -3603,8 +3603,29 @@ body,
 .desktop-language-control {
   position: relative;
 }
-.language-menu {
-  min-width: 180px;
+.language-flags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.language-flags button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+}
+.language-flags button.selected {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+.language-auto {
+  font-size: 20px;
+  line-height: 1;
 }
 .flag {
   display: block;
@@ -3616,23 +3637,15 @@ body,
 .language-button {
   gap: 4px;
 }
-.language-flag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.account-menu.language-menu {
+  min-width: 0;
 }
-.language-flags {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
+/* In the help dialog the language choice sits at the top, above the close button. */
+.help-heading .help-language {
+  align-self: flex-end;
 }
-.account-menu .language-flags button {
-  flex: 1;
-  padding: 8px;
-}
-.account-menu .language-flags button.selected {
-  background: var(--accent-pale);
-  outline: 1px solid var(--accent);
+.help-heading .help-language ~ .modal-close {
+  top: 48px;
 }
 .mobile-language-options {
   display: none;
@@ -3648,33 +3661,12 @@ body,
   }
   .mobile-language-options {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 6px;
     flex-shrink: 0;
     padding: 8px 14px 4px;
-  }
-  .mobile-language-options button {
-    min-height: 40px;
-    padding: 6px 10px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--accent-deep);
-    font: inherit;
-    font-size: 15px;
-  }
-  .mobile-language-options button:first-child {
-    flex-basis: 100%;
-    text-align: left;
   }
   .mobile-language-options .flag {
     width: 30px;
     height: 20px;
-  }
-  .mobile-language-options button.selected {
-    border-color: var(--accent);
-    font-weight: 600;
   }
 }
 .workspace-status {

@@ -150,7 +150,7 @@ export const pl: Messages = {
       'Morning sky': 'Niebo',
       Evergreen: 'Las',
       Sunshine: 'Słońce',
-      Midnight: 'Północ',
+      Midnight: 'Noc',
     },
     removeColor: (name: string) => `Usuń kolor ${name}`,
     pickAnyColor: 'Wybierz dowolny kolor',

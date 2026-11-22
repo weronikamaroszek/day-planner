@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Language } from '../i18n/language'
 import { language, languageChoice, setLanguageChoice, t, type LanguageChoice } from '../i18n'
 import { Flag } from './Flag'
@@ -10,19 +10,52 @@ const languageOptions: { choice: Language; name: string }[] = [
   { choice: 'sv', name: 'Svenska' },
 ]
 
-function useChoices(onChange: () => void) {
+/**
+ * 🌐 (follow the browser) and one flag per language. Used in the desktop menu,
+ * the phone side menu and the help dialog.
+ */
+export function LanguageFlags({
+  className = '',
+  onChange,
+}: {
+  className?: string
+  onChange: () => void
+}) {
   const choose = (choice: LanguageChoice) => {
     setLanguageChoice(choice)
     onChange()
   }
-  return { choose }
+  const button = (choice: LanguageChoice, label: string, content: ReactNode) => (
+    <button
+      type="button"
+      key={choice}
+      className={languageChoice === choice ? 'selected' : ''}
+      aria-label={label}
+      title={label}
+      aria-pressed={languageChoice === choice}
+      onClick={() => choose(choice)}
+    >
+      {content}
+    </button>
+  )
+  return (
+    <div className={'language-flags ' + className} role="group" aria-label={t.header.language}>
+      {button(
+        'auto',
+        t.header.languageAuto,
+        <span className="language-auto" aria-hidden="true">
+          🌐
+        </span>,
+      )}
+      {languageOptions.map(({ choice, name }) => button(choice, name, <Flag language={choice} />))}
+    </div>
+  )
 }
 
-/** Desktop: the current language's flag in the top bar, opening a small menu. */
+/** Desktop: the current language's flag in the top bar, opening the choices. */
 export function LanguageMenu({ onChange }: { onChange: () => void }) {
   const [open, setOpen] = useState(false)
   const control = useRef<HTMLDivElement>(null)
-  const { choose } = useChoices(onChange)
 
   useEffect(() => {
     if (!open) return
@@ -40,11 +73,6 @@ export function LanguageMenu({ onChange }: { onChange: () => void }) {
     }
   }, [open])
 
-  const pick = (choice: LanguageChoice) => {
-    setOpen(false)
-    choose(choice)
-  }
-
   return (
     <div className="desktop-language-control" ref={control}>
       <button
@@ -59,62 +87,15 @@ export function LanguageMenu({ onChange }: { onChange: () => void }) {
         <span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div className="account-menu language-menu" role="group" aria-label={t.header.language}>
-          <button
-            type="button"
-            aria-pressed={languageChoice === 'auto'}
-            onClick={() => pick('auto')}
-          >
-            <span aria-hidden="true">🌐</span> {t.header.languageAuto}
-            {languageChoice === 'auto' && <span aria-hidden="true"> ✓</span>}
-          </button>
-          <div className="language-flags">
-            {languageOptions.map(({ choice, name }) => (
-              <button
-                type="button"
-                key={choice}
-                className={'language-flag' + (languageChoice === choice ? ' selected' : '')}
-                aria-label={name}
-                title={name}
-                aria-pressed={languageChoice === choice}
-                onClick={() => pick(choice)}
-              >
-                <Flag language={choice} />
-              </button>
-            ))}
-          </div>
+        <div className="account-menu language-menu">
+          <LanguageFlags
+            onChange={() => {
+              setOpen(false)
+              onChange()
+            }}
+          />
         </div>
       )}
-    </div>
-  )
-}
-
-/** Phone menu: the choices shown as one row of buttons. */
-export function LanguageOptions({ onChange }: { onChange: () => void }) {
-  const { choose } = useChoices(onChange)
-  return (
-    <div className="mobile-language-options" role="group" aria-label={t.header.language}>
-      <button
-        type="button"
-        className={languageChoice === 'auto' ? 'selected' : ''}
-        aria-pressed={languageChoice === 'auto'}
-        onClick={() => choose('auto')}
-      >
-        <span aria-hidden="true">🌐</span> {t.header.languageAuto}
-      </button>
-      {languageOptions.map(({ choice, name }) => (
-        <button
-          type="button"
-          key={choice}
-          className={'language-flag' + (languageChoice === choice ? ' selected' : '')}
-          aria-label={name}
-          title={name}
-          aria-pressed={languageChoice === choice}
-          onClick={() => choose(choice)}
-        >
-          <Flag language={choice} />
-        </button>
-      ))}
     </div>
   )
 }

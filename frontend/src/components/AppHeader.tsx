@@ -4,7 +4,7 @@ import type { Profile } from '../account/ProfileDialog'
 import { navItems } from '../planner/constants'
 import type { EmojiPage, View } from '../planner/types'
 import { BrandMark } from './BrandMark'
-import { LanguageMenu, LanguageOptions } from './LanguageMenu'
+import { LanguageFlags, LanguageMenu } from './LanguageMenu'
 import { formatDate, t } from '../i18n'
 
 type HeaderAccount = {
@@ -196,7 +196,7 @@ export function AppHeader({
           >
             <span aria-hidden="true">💡</span> {t.header.help}
           </button>
-          <LanguageOptions onChange={onLanguageChange} />
+          <LanguageFlags className="mobile-language-options" onChange={onLanguageChange} />
         </nav>
       </header>
       {menuOpen && (

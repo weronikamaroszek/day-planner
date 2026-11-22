@@ -220,7 +220,13 @@ function App({
           <PersonalizeSettings preferences={preferences} notify={setToast} />
         </PersonalizeDialog>
       )}
-      {showHelp && <HelpDialog isGuest={isGuest} onClose={closeHelp} />}
+      {showHelp && (
+        <HelpDialog
+          isGuest={isGuest}
+          onClose={closeHelp}
+          onLanguageChange={() => setLanguageVersion((version) => version + 1)}
+        />
+      )}
       {editing && (
         <TaskEditDialog
           key={editing.task.id}

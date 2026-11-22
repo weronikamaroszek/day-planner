@@ -1,8 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { BrandMark } from './BrandMark'
+import { LanguageFlags } from './LanguageMenu'
 import { t } from '../i18n'
 
-export function HelpDialog({ isGuest, onClose }: { isGuest: boolean; onClose: () => void }) {
+export function HelpDialog({
+  isGuest,
+  onClose,
+  onLanguageChange,
+}: {
+  isGuest: boolean
+  onClose: () => void
+  /** Called after the language changes, so the app can show the new texts. */
+  onLanguageChange: () => void
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
@@ -19,6 +29,7 @@ export function HelpDialog({ isGuest, onClose }: { isGuest: boolean; onClose: ()
     >
       <div className="help-content">
         <div className="help-heading">
+          <LanguageFlags className="help-language" onChange={onLanguageChange} />
           <div className="help-logo" role="img" aria-label="Day Ahead">
             <BrandMark />
           </div>
