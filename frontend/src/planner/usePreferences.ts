@@ -127,3 +127,5 @@ export function usePreferences(storage: PlannerStorage) {
     setCheckShape,
   }
 }
+
+export type Preferences = ReturnType<typeof usePreferences>
