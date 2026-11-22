@@ -127,6 +127,8 @@ Requirements: Docker Desktop and Node.js.
 
 4. Open `http://localhost:5173`. The frontend proxies `/api` to the backend on port 8080.
 
+To open the dev server from another device, list its host name in `DEV_ALLOWED_HOSTS` (comma-separated) before `npm run dev`.
+
 To create an account locally, set `ALLOWED_REGISTRATION_EMAIL` in `.env` before starting Compose. Database and backend ports listen only on `127.0.0.1`. PostgreSQL data is kept in the `day_ahead_db` Docker volume; removing the volume deletes it.
 
 ## Tests and code style

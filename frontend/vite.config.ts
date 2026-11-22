@@ -7,7 +7,8 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
-    allowedHosts: ['vero.tail666f39.ts.net'],
+    // Extra host names allowed to open the dev server, e.g. from a phone on a private network.
+    allowedHosts: process.env.DEV_ALLOWED_HOSTS?.split(',') ?? [],
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
 })
