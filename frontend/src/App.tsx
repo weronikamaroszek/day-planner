@@ -1,6 +1,6 @@
-import { syncTaskEmoji, resolveTaskEmoji } from './taskEmoji.js'
+import { resolveTaskEmoji } from './taskEmoji.js'
 import { guestStorage, type PlannerStorage } from './plannerStorage.js'
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { AuthScreen, type AuthMode } from './AuthScreen'
 import { ProfileDialog } from './ProfileDialog'
 import { addDays, dateKey } from './dates.js'
@@ -15,6 +15,7 @@ import { HistoryCalendar } from './components/HistoryCalendar'
 import { NotebookRow } from './components/NotebookRow'
 import { PersonalizeDialog } from './components/PersonalizeDialog'
 import { QuickAdd } from './components/QuickAdd'
+import { TaskEditDialog, type EditingTask, type TaskChanges } from './components/TaskEditDialog'
 import { TaskRow } from './components/TaskRow'
 import { HELP_SEEN_KEY, navItems } from './planner/constants'
 import { prettyDate } from './planner/prettyDate'
@@ -24,7 +25,7 @@ import { PersonalizeSettings } from './planner/PersonalizeSettings'
 import { useToday } from './planner/useToday'
 import { useAccount } from './account/useAccount'
 import { usePlannerStore } from './planner/usePlannerStore'
-import type { ComposerTarget, EmojiPage, NotebookTask, PlanTask, View } from './planner/types'
+import type { EmojiPage, PlanTask, View } from './planner/types'
 
 function App({
   storage = guestStorage,
@@ -49,12 +50,7 @@ function App({
     checkShape,
   } = preferences
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [composerTarget, setComposerTarget] = useState<ComposerTarget | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [newTask, setNewTask] = useState('')
-  const [newEmoji, setNewEmoji] = useState(defaultTaskEmoji)
-  const [pinOnSave, setPinOnSave] = useState(false)
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [editing, setEditing] = useState<EditingTask | null>(null)
   const [showColorPicker, setShowColorPicker] = useState(false)
   // Show help once per browser on first use; it stays available under About & help.
   const [showHelp, setShowHelp] = useState(() => {
@@ -132,6 +128,8 @@ function App({
     reorderTask,
     reorderNotebook,
     addHistoryTaskToAllTasks,
+    updateNotebookTask,
+    updatePlanTask,
   } = usePlannerStore({ storage, todayKey, tomorrowKey, notify: setToast })
   const activeKey = view === 'tomorrow' ? tomorrowKey : todayKey
   const planTasks = store.plans[activeKey] ?? []
@@ -166,83 +164,11 @@ function App({
     return () => window.clearTimeout(timeout)
   }, [toast])
 
-  function openComposer(target: ComposerTarget, task?: NotebookTask | PlanTask) {
-    setComposerTarget(target)
-    setEditingId(task?.id ?? null)
-    setNewTask(task?.title ?? '')
-    setNewEmoji(task?.emoji ?? '')
-    setPinOnSave(
-      target === 'notebook' && 'pinned' in (task ?? {})
-        ? Boolean((task as NotebookTask).pinned)
-        : false,
-    )
-    setShowEmojiPicker(false)
-  }
-  function closeComposer() {
-    setComposerTarget(null)
-    setEditingId(null)
-    setNewTask('')
-    setNewEmoji('')
-    setPinOnSave(false)
-    setShowEmojiPicker(false)
-  }
-  function saveTask(event: FormEvent) {
-    event.preventDefault()
-    const title = newTask.trim()
-    if (!title || !composerTarget) return
-    if (composerTarget === 'notebook') {
-      if (editingId) {
-        const id = editingId
-        setStore((current) => ({
-          ...current,
-          notebook: current.notebook.map((task) =>
-            task.id === id ? { ...task, title, emoji: newEmoji, pinned: pinOnSave } : task,
-          ),
-          plans: {
-            ...current.plans,
-            [tomorrowKey]: (current.plans[tomorrowKey] ?? []).map((task) =>
-              task.notebookTaskId === id && !task.completed
-                ? { ...task, title, emoji: newEmoji }
-                : task,
-            ),
-          },
-        }))
-        setStore((current) => syncTaskEmoji(current, id, newEmoji, todayKey))
-      } else {
-        const item = { id: createTaskId(), title, emoji: newEmoji, pinned: pinOnSave }
-        setStore((current) => ({ ...current, notebook: [item, ...current.notebook] }))
-      }
-      setToast(
-        editingId
-          ? 'Notebook item updated'
-          : pinOnSave
-            ? 'Saved and pinned for tomorrow'
-            : 'Saved to your notebook',
-      )
-    } else if (editingId) {
-      setStore((current) => {
-        const items = current.plans[activeKey] ?? []
-        const editedTask = items.find((task) => task.id === editingId)
-        const updated = {
-          ...current,
-          plans: {
-            ...current.plans,
-            [activeKey]: items.map((task) =>
-              task.id === editingId ? { ...task, title, emoji: newEmoji } : task,
-            ),
-          },
-        }
-        return syncTaskEmoji(updated, editedTask?.notebookTaskId, newEmoji, todayKey)
-      })
-      setToast('Plan updated')
-    } else {
-      updatePlan(activeKey, (items) => [
-        ...items,
-        { id: createTaskId(), title, emoji: newEmoji, completed: false },
-      ])
-      setToast(view === 'tomorrow' ? 'Added to tomorrow’s plan' : 'Added to today’s plan')
-    }
-    closeComposer()
+  function saveEditedTask(changes: TaskChanges) {
+    if (!editing) return
+    if (editing.target === 'notebook') updateNotebookTask(editing.task.id, changes)
+    else updatePlanTask(activeKey, editing.task.id, changes)
+    setEditing(null)
   }
   function quickAdd(title: string) {
     const text = title.trim()
@@ -333,7 +259,7 @@ function App({
           items.map((item) => (item.id === task.id ? { ...item, title } : item)),
         )
       }
-      onEdit={() => openComposer('plan', task)}
+      onEdit={() => setEditing({ target: 'plan', task })}
     />
   )
 
@@ -645,7 +571,7 @@ function App({
                           task={task}
                           onAdd={() => addNotebookTask(task)}
                           onTogglePin={() => togglePinned(task)}
-                          onEdit={() => openComposer('notebook', task)}
+                          onEdit={() => setEditing({ target: 'notebook', task })}
                           onRename={(title) => renameNotebookTask(task.id, title)}
                           onDelete={() => removeNotebookTask(task)}
                           alreadyPlanned={Boolean(
@@ -686,7 +612,7 @@ function App({
                           defaultEmoji={defaultTaskEmoji}
                           key={task.id}
                           task={task}
-                          onEdit={() => openComposer('notebook', task)}
+                          onEdit={() => setEditing({ target: 'notebook', task })}
                           onRename={(title) => renameNotebookTask(task.id, title)}
                           onDelete={() => removeNotebookTask(task)}
                           dragging={draggedTaskId === task.id}
@@ -803,94 +729,16 @@ function App({
         />
       )}
 
-      {composerTarget && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeComposer()
-          }}
-        >
-          <form className="task-modal" onSubmit={saveTask}>
-            <div className="modal-heading">
-              <div>
-                <span className="note-kicker">
-                  {composerTarget === 'notebook'
-                    ? 'SAVE IT FOR WHEN IT FITS'
-                    : view === 'tomorrow'
-                      ? 'MAKE TOMORROW YOURS'
-                      : 'ADD TO TODAY'}
-                </span>
-                <h2>
-                  {editingId
-                    ? 'Edit this item'
-                    : composerTarget === 'notebook'
-                      ? 'Add to your notebook'
-                      : 'Add to your plan'}
-                </h2>
-              </div>
-              <button type="button" className="modal-close" onClick={closeComposer}>
-                ×
-              </button>
-            </div>
-            <label className="input-label" htmlFor="task-title">
-              What would you like to remember?
-            </label>
-            <div className="emoji-title-row">
-              <div className="emoji-control">
-                <button
-                  type="button"
-                  className="emoji-trigger"
-                  aria-label="Choose an emoji"
-                  onClick={() => setShowEmojiPicker((open) => !open)}
-                >
-                  {resolveTaskEmoji(newEmoji, defaultTaskEmoji)}
-                </button>
-                {showEmojiPicker && (
-                  <EmojiPickerPopover
-                    onClose={() => setShowEmojiPicker(false)}
-                    onPick={(emoji) => {
-                      setNewEmoji(emoji)
-                      setShowEmojiPicker(false)
-                    }}
-                  />
-                )}
-              </div>
-              <input
-                autoFocus
-                id="task-title"
-                className="task-input"
-                value={newTask}
-                onChange={(event) => setNewTask(event.target.value)}
-                placeholder="Something small or something important…"
-                maxLength={120}
-              />
-            </div>
-            {composerTarget === 'notebook' && (
-              <label className="pin-on-save">
-                <input
-                  type="checkbox"
-                  checked={pinOnSave}
-                  onChange={(event) => setPinOnSave(event.target.checked)}
-                />
-                <span>📍 Pin as a daily routine</span>
-                <small>It will be added to each new tomorrow plan.</small>
-              </label>
-            )}
-            <div className="modal-actions">
-              <button type="button" className="cancel-button" onClick={closeComposer}>
-                Maybe later
-              </button>
-              <button type="submit" className="add-button" disabled={!newTask.trim()}>
-                {editingId
-                  ? 'Save changes'
-                  : composerTarget === 'notebook'
-                    ? 'Save to notebook'
-                    : 'Add to plan'}{' '}
-                <span>↗</span>
-              </button>
-            </div>
-          </form>
-        </div>
+      {editing && (
+        <TaskEditDialog
+          key={editing.task.id}
+          target={editing.target}
+          task={editing.task}
+          forTomorrow={view === 'tomorrow'}
+          defaultEmoji={defaultTaskEmoji}
+          onSave={saveEditedTask}
+          onClose={() => setEditing(null)}
+        />
       )}
       {toast && (
         <div className="toast">

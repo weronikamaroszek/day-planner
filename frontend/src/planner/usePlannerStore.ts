@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { PlannerStorage } from '../plannerStorage.js'
 import { STORAGE_KEY } from './constants'
+import { syncTaskEmoji } from '../taskEmoji.js'
 import { createTaskId, readStore } from './store'
 import type { NotebookTask, PlanTask, Store } from './types'
 
@@ -202,6 +203,47 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
     notify(alreadyInAllTasks ? 'Moved to All tasks' : 'Added to All tasks')
   }
 
+  /** Saves an edited "All tasks" item and copies the change to its open copies in the plans. */
+  function updateNotebookTask(
+    id: string,
+    { title, emoji, pinned }: { title: string; emoji: string; pinned: boolean },
+  ) {
+    setStore((current) => ({
+      ...current,
+      notebook: current.notebook.map((task) =>
+        task.id === id ? { ...task, title, emoji, pinned } : task,
+      ),
+      plans: {
+        ...current.plans,
+        [tomorrowKey]: (current.plans[tomorrowKey] ?? []).map((task) =>
+          task.notebookTaskId === id && !task.completed ? { ...task, title, emoji } : task,
+        ),
+      },
+    }))
+    setStore((current) => syncTaskEmoji(current, id, emoji, todayKey))
+    notify('Notebook item updated')
+  }
+  /** Saves an edited plan task; its emoji is also copied to the linked "All tasks" item. */
+  function updatePlanTask(
+    key: string,
+    id: string,
+    { title, emoji }: { title: string; emoji: string },
+  ) {
+    setStore((current) => {
+      const items = current.plans[key] ?? []
+      const editedTask = items.find((task) => task.id === id)
+      const updated = {
+        ...current,
+        plans: {
+          ...current.plans,
+          [key]: items.map((task) => (task.id === id ? { ...task, title, emoji } : task)),
+        },
+      }
+      return syncTaskEmoji(updated, editedTask?.notebookTaskId, emoji, todayKey)
+    })
+    notify('Plan updated')
+  }
+
   return {
     store,
     setStore,
@@ -215,5 +257,7 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
     reorderTask,
     reorderNotebook,
     addHistoryTaskToAllTasks,
+    updateNotebookTask,
+    updatePlanTask,
   }
 }
