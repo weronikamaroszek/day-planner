@@ -1,66 +1,86 @@
 # Day Ahead
 
-Day Ahead helps you plan tomorrow today, so you can start the morning with a clear plan.
+**Plan tomorrow today, so you can start the morning with a clear plan.**
 
-## Project structure
+Day Ahead is a full-stack daily planner. In the evening you pick tasks for tomorrow; the next day that plan becomes Today, and unfinished tasks wait in History instead of silently rolling over.
+
+## Features
+
+- **Today, Tomorrow, All tasks, Pinned and History** views
+- Day change based on dates and the user's time zone, not on moving records at midnight
+- Reordering by drag and drop, including touch on phones
+- Emoji per task and a personal accent colour
+- **Guest mode** – data stays in the browser, no account needed
+- **Accounts** – the planner and settings are saved to the server and shared between devices
+- **Sync conflict handling** – returning to the app loads newer data from other devices; if both devices changed data, the user chooses which version to keep
+- Installable on a phone's home screen (web app manifest)
+
+## Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Spring Session JDBC |
+| Database | PostgreSQL, Flyway migrations |
+| Frontend | React 19, TypeScript, Vite |
+| Infrastructure | Docker (multi-stage build), Docker Compose |
+| Tests | JUnit, Spring Boot Test, Node test runner |
+
+## Architecture
 
 ```text
-backend/   Spring Boot API and PostgreSQL migrations
-frontend/  React, TypeScript and Vite application
+backend/   Spring Boot REST API (/api/...) and Flyway migrations
+frontend/  React + TypeScript single-page app
+Dockerfile one image: the built frontend is served by Spring Boot next to /api
 ```
 
-## Frontend
+Security choices:
 
-The frontend includes Today, Tomorrow, All tasks, Pinned and History views. Guest data stays in the browser; signed-in users save their planner and settings to their account.
+- Session cookies (HttpOnly, SameSite, Secure in production) stored in PostgreSQL, so sign-in survives restarts
+- CSRF protection and rate limiting on sign-in and registration
+- Registration closed by default; it can be opened for a single configured email
+- Configuration and secrets come only from environment variables
 
-```powershell
-cd frontend
-npm install
-npm run dev
+## Run locally
+
+Requirements: Docker Desktop and Node.js.
+
+1. Copy `.env.example` to `.env` and set a private `POSTGRES_PASSWORD`. Never commit `.env`.
+2. Start the database and backend from the repository root:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Start the frontend:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+4. Open `http://localhost:5173`. The frontend proxies `/api` to the backend on port 8080.
+
+To create an account locally, set `ALLOWED_REGISTRATION_EMAIL` in `.env` before starting Compose. Database and backend ports listen only on `127.0.0.1`. PostgreSQL data is kept in the `day_ahead_db` Docker volume; removing the volume deletes it.
+
+## Tests
+
+```bash
+cd frontend && npm test
 ```
 
-### Preview on a phone
-
-Connect the computer and phone to the same Wi-Fi network, keep the development server running, and open the `Network` URL printed by Vite on the phone. The development server listens on port 5173. Use the computer's Wi-Fi IPv4 address, not `localhost` or a VPN address. You can find it with `ipconfig` on Windows.
-
-This preview requires the computer to stay awake, Docker Desktop and the backend to run, and the development server to remain open. Guest data stays in each browser. Sign in to the same account on both devices to load its plans and settings from the backend. Returning to the app loads newer data from other devices when this device has no unsaved changes. If both devices changed data, choose Use server version or Keep this device's version.
-
-For a Wi-Fi-only listener, find the Wi-Fi IPv4 address with `ipconfig`, then run from the repository root (replace the example address if it changes):
-
-```powershell
-docker compose up -d
-npm.cmd --prefix frontend run dev -- --host <YOUR_WIFI_IPV4>
+```bash
+cd backend && mvn test
 ```
 
-Open `http://<YOUR_WIFI_IPV4>:5173/` on the phone in the same Wi-Fi network. This address can change after reconnecting. The frontend proxies `/api` to the local backend; do not expose the database or backend ports or configure router port forwarding. Any Windows firewall allowance should be limited to TCP 5173, the private Wi-Fi interface and local subnet. A VPN may block local-network access.
+Database integration test (needs Docker):
 
-This is an HTTP development preview for trusted home Wi-Fi and test credentials, not a public deployment. A home-screen browser shortcut still needs the computer online; it does not provide offline operation. Opening a different address does not delete guest tasks saved under the previous address.
-
-Use `.env.example` as a reference for local configuration. Do not put passwords, access tokens or other secrets in the repository.
-
-## Planned stack
-
-- Backend: Java 21, Spring Boot, Spring Data JPA, PostgreSQL and Flyway
-- Frontend: React, TypeScript, Vite and PWA support
-- Android: Capacitor
-
-## Local database with Docker
-
-Docker Desktop must be running. Copy `.env.example` to `.env` and set a private
-`POSTGRES_PASSWORD`; do not commit `.env`. From the repository root, run:
-
-```powershell
-docker compose up -d
-docker compose ps
+```bash
+docker compose --profile test run --rm integration-test
 ```
 
-Compose builds the initial Spring Boot backend and starts PostgreSQL. On the
-first build, Docker downloads the required base images and Maven dependencies.
-The backend has account and planner APIs; this development configuration is not ready for public deployment. Registration is closed unless `ALLOWED_REGISTRATION_EMAIL` is set; it then accepts only that email, once. Guest data is not automatically imported into an account. Flyway applies database migrations when the backend starts.
-PostgreSQL stores its data in the `day_ahead_db` Docker
-volume, which survives stopping or recreating the container. The database port
-is accessible only from this computer at port 15432. `docker compose stop` stops it without
-deleting data. Avoid removing the volume: that deletes its database data. The
-password is applied when the volume is first initialized; changing `.env` later
-does not change an existing database password. This is for local development,
-not production.
+## Roadmap
+
+- Android app with Capacitor
+- JSON export and backup
+- Password change
