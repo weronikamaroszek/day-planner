@@ -28,7 +28,6 @@ export const pl: Messages = {
     personalizeLabel: 'Personalizuj kolory i pola wyboru',
     choosePageEmoji: 'Wybierz emotkę strony',
     language: 'Język',
-    languageAuto: 'Automatycznie',
   },
 
   account: {
@@ -167,8 +166,10 @@ export const pl: Messages = {
   help: {
     title: 'Jak korzystać',
     close: 'Zamknij pomoc',
+    aboutTitle: 'O mnie',
     about:
-      'Uwielbiam planować i porządkować myśli w kreatywny sposób. Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie.',
+      'Cześć, jestem Weronika! Uwielbiam planować i porządkować myśli w kreatywny sposób. Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie.',
+    contact: 'Chcesz się ze mną skontaktować? Napisz do mnie na LinkedInie:',
     guestData: {
       title: 'Twoje dane',
       body: 'Jako gość zapisujesz plany tylko w tej przeglądarce. Nie pojawią się na innych urządzeniach, a wyczyszczenie danych przeglądarki je usunie.',

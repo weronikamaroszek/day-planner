@@ -28,7 +28,6 @@ export const sv: Messages = {
     personalizeLabel: 'Anpassa färger och kryssrutor',
     choosePageEmoji: 'Välj en emoji för sidan',
     language: 'Språk',
-    languageAuto: 'Automatiskt',
   },
 
   account: {
@@ -156,8 +155,10 @@ export const sv: Messages = {
   help: {
     title: 'Så fungerar det',
     close: 'Stäng hjälpen',
+    aboutTitle: 'Om mig',
     about:
-      'Jag älskar att planera och ordna mina tankar på ett kreativt sätt. Jag byggde Day Ahead för mig själv, men den kanske kan vara till nytta för dig också.',
+      'Hej, jag heter Weronika! Jag älskar att planera och ordna mina tankar på ett kreativt sätt. Jag byggde Day Ahead för mig själv, men den kanske kan vara till nytta för dig också.',
+    contact: 'Vill du komma i kontakt? Hör av dig till mig på LinkedIn:',
     guestData: {
       title: 'Dina data',
       body: 'Som gäst sparas dina planer bara i den här webbläsaren. De syns inte på andra enheter, och om du rensar webbläsarens data försvinner de.',

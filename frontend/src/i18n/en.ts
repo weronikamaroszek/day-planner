@@ -28,7 +28,6 @@ export const en = {
     personalizeLabel: 'Personalize colors and checkboxes',
     choosePageEmoji: 'Choose a page emoji',
     language: 'Language',
-    languageAuto: 'Automatic',
   },
 
   account: {
@@ -156,8 +155,10 @@ export const en = {
   help: {
     title: 'How to use',
     close: 'Close help',
+    aboutTitle: 'About me',
     about:
-      'I love planning and organising my thoughts in a creative way. I built Day Ahead for myself, but it might be useful to you too.',
+      "Hi, I'm Weronika! I love planning and organising my thoughts in a creative way. I built Day Ahead for myself, but it might be useful to you too.",
+    contact: 'Want to get in touch? You can reach me on LinkedIn:',
     guestData: {
       title: 'Your data',
       body: 'As a guest, your plans are saved only in this browser. They do not appear on other devices, and clearing browser data deletes them.',

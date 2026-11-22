@@ -64,9 +64,10 @@ export function HelpDialog({
             ))}
           </ul>
           <footer className="help-about">
-            <strong>Weronika Maroszek</strong>
+            <h3>{t.help.aboutTitle}</h3>
             <p>{t.help.about}</p>
             <p className="help-about-links">
+              {t.help.contact}{' '}
               <a
                 href="https://www.linkedin.com/in/wmaroszek/"
                 target="_blank"

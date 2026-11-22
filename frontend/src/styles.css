@@ -3623,10 +3623,6 @@ body,
   border-color: var(--accent);
   background: var(--accent-pale);
 }
-.language-auto {
-  font-size: 20px;
-  line-height: 1;
-}
 .flag {
   display: block;
   width: 24px;
@@ -3837,6 +3833,10 @@ body,
   padding-top: 16px;
   border-top: 1px solid var(--accent-line);
   font-size: var(--planner-copy-size);
+}
+.help-about h3 {
+  margin: 0;
+  font: 500 20px var(--serif);
 }
 .help-about p {
   margin: 6px 0 0;
