@@ -168,12 +168,12 @@ export const pl: Messages = {
     close: 'Zamknij pomoc',
     aboutTitle: 'O mnie',
     about: [
-      'Cześć, jestem Weronika!',
+      'Cześć, jestem Weronika! 👋',
       'Uwielbiam planować i porządkować myśli w kreatywny sposób ✨',
       'Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie 🌱',
     ],
     contactQuestion: 'Masz pomysł, uwagę albo wskazówkę do aplikacji? 💡',
-    contactAction: 'Napisz do mnie na LinkedInie:',
+    contactAction: 'Napisz do mnie na',
     guestData: {
       title: 'Twoje dane',
       body: 'Jako gość zapisujesz plany tylko w tej przeglądarce – nie pojawią się na innych urządzeniach, a wyczyszczenie danych przeglądarki je usunie. Po zalogowaniu plany zapisują się na Twoim koncie i są widoczne na wszystkich urządzeniach.',

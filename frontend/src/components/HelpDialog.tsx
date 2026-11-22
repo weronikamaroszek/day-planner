@@ -68,9 +68,7 @@ export function HelpDialog({
             ))}
           </ul>
           <footer className="help-about">
-            <h3>
-              <span aria-hidden="true">👋</span> {t.help.aboutTitle}
-            </h3>
+            <h3>{t.help.aboutTitle}</h3>
             {/* Each sentence on its own line, so the text never breaks in an odd place. */}
             <p>
               {t.help.about.map((line) => (

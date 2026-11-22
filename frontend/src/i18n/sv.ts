@@ -157,12 +157,12 @@ export const sv: Messages = {
     close: 'Stäng hjälpen',
     aboutTitle: 'Om mig',
     about: [
-      'Hej, jag heter Weronika!',
+      'Hej, jag heter Weronika! 👋',
       'Jag älskar att planera och ordna mina tankar på ett kreativt sätt ✨',
       'Jag byggde Day Ahead åt mig själv – kanske passar den dig också 🌱',
     ],
     contactQuestion: 'Har du en idé, en synpunkt eller ett tips om appen? 💡',
-    contactAction: 'Skriv till mig på LinkedIn:',
+    contactAction: 'Skriv till mig på',
     guestData: {
       title: 'Dina data',
       body: 'Som gäst sparas dina planer bara i den här webbläsaren – de syns inte på andra enheter, och om du rensar webbläsarens data försvinner de. När du är inloggad sparas planerna på ditt konto och finns på alla dina enheter.',
