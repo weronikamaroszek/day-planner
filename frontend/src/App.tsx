@@ -27,12 +27,10 @@ import { ProfileDialog } from './account/ProfileDialog'
  */
 function App({
   storage = guestStorage,
-  isGuest = true,
   onSessionChanged,
   beforeSignOut,
 }: {
   storage?: PlannerStorage
-  isGuest?: boolean
   onSessionChanged?: () => void
   beforeSignOut?: () => Promise<boolean>
 }) {
@@ -222,7 +220,6 @@ function App({
       )}
       {showHelp && (
         <HelpDialog
-          isGuest={isGuest}
           onClose={closeHelp}
           onLanguageChange={() => setLanguageVersion((version) => version + 1)}
         />

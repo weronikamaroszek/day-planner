@@ -156,12 +156,16 @@ export const en = {
     title: 'How to use',
     close: 'Close help',
     aboutTitle: 'About me',
-    about:
-      "Hi, I'm Weronika! I love planning and organising my thoughts in a creative way ✨ I built Day Ahead for myself, but it might be useful to you too 🌱",
-    contact: 'Have an idea, a comment or a tip for the app? 💡 Message me on LinkedIn:',
+    about: [
+      "Hi, I'm Weronika!",
+      'I love planning and organising my thoughts in a creative way ✨',
+      'I built Day Ahead for myself, but it might be useful to you too 🌱',
+    ],
+    contactQuestion: 'Have an idea, a comment or a tip for the app? 💡',
+    contactAction: 'Message me on LinkedIn:',
     guestData: {
       title: 'Your data',
-      body: 'As a guest, your plans are saved only in this browser. They do not appear on other devices, and clearing browser data deletes them.',
+      body: 'As a guest, your plans are saved only in this browser – they do not appear on other devices, and clearing browser data deletes them. When you are signed in, your plans are saved to your account and available on all your devices.',
     },
     steps: [
       {

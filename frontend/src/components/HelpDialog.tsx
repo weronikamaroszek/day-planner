@@ -4,11 +4,9 @@ import { LanguageFlags } from './LanguageMenu'
 import { t } from '../i18n'
 
 export function HelpDialog({
-  isGuest,
   onClose,
   onLanguageChange,
 }: {
-  isGuest: boolean
   onClose: () => void
   /** Called after the language changes, so the app can show the new texts. */
   onLanguageChange: () => void
@@ -53,9 +51,9 @@ export function HelpDialog({
         <div className="help-body" ref={body}>
           <ul className="help-steps">
             {[
-              // "Tomorrow" explains the main idea, so it stays first; the guest note comes second.
+              // "Tomorrow" explains the main idea, so it stays first; where data is saved comes second.
               t.help.steps[0],
-              ...(isGuest ? [{ emoji: '💾', ...t.help.guestData }] : []),
+              { emoji: '💾', ...t.help.guestData },
               ...t.help.steps.slice(1),
             ].map((step) => (
               <li key={step.title}>
@@ -73,9 +71,17 @@ export function HelpDialog({
             <h3>
               <span aria-hidden="true">👋</span> {t.help.aboutTitle}
             </h3>
-            <p>{t.help.about}</p>
+            {/* Each sentence on its own line, so the text never breaks in an odd place. */}
+            <p>
+              {t.help.about.map((line) => (
+                <span className="help-about-line" key={line}>
+                  {line}
+                </span>
+              ))}
+            </p>
             <p className="help-about-links">
-              {t.help.contact}{' '}
+              <span className="help-about-line">{t.help.contactQuestion}</span>
+              {t.help.contactAction}{' '}
               <a
                 href="https://www.linkedin.com/in/wmaroszek/"
                 target="_blank"

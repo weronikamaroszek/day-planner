@@ -3840,6 +3840,14 @@ body,
   font: 500 30px var(--serif);
   text-align: center;
 }
+.help-about-line {
+  display: block;
+}
+/* Wrap help texts evenly instead of leaving a single word on the last line. */
+.help-about p,
+.help-steps p {
+  text-wrap: pretty;
+}
 .help-about p {
   margin: 10px 0 0;
   line-height: 1.45;

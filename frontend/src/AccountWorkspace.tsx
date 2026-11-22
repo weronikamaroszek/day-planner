@@ -259,7 +259,6 @@ export default function AccountWorkspace() {
         <App
           key={workspace.id}
           storage={workspace.storage}
-          isGuest={workspace.id === 'guest'}
           onSessionChanged={() => void load()}
           beforeSignOut={workspace.flush}
         />

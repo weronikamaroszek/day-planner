@@ -19,9 +19,10 @@ export function usePreferences(storage: PlannerStorage) {
   const [mobileTextSize, setMobileTextSize] = useState<'small' | 'medium' | 'large'>(() => {
     try {
       const saved = storage.getItem('day-ahead-mobile-text-size')
-      return saved === 'small' || saved === 'medium' ? saved : 'large'
+      // Small is the default; medium and large can be chosen in Personalize.
+      return saved === 'medium' || saved === 'large' ? saved : 'small'
     } catch {
-      return 'large'
+      return 'small'
     }
   })
   useEffect(() => {
