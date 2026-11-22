@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { createPortal } from 'react-dom'
 
 /** Render outside modal containers so transforms and overflow cannot clip the picker. */
-export function AnchoredEmojiPopover({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export function AnchoredEmojiPopover({
+  children,
+  onClose,
+}: {
+  children: ReactNode
+  onClose: () => void
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<HTMLSpanElement>(null)
   const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' })
@@ -12,7 +18,8 @@ export function AnchoredEmojiPopover({ children, onClose }: { children: ReactNod
     const trigger = anchorRef.current!.parentElement!.querySelector('button')!
     const theme = getComputedStyle(trigger)
     for (const property of theme) {
-      if (property.startsWith('--')) popup.style.setProperty(property, theme.getPropertyValue(property))
+      if (property.startsWith('--'))
+        popup.style.setProperty(property, theme.getPropertyValue(property))
     }
     popup.style.fontFamily = theme.fontFamily
     const update = () => {
@@ -37,7 +44,10 @@ export function AnchoredEmojiPopover({ children, onClose }: { children: ReactNod
         }
       }
       setStyle({
-        position: 'fixed', transform: 'none', width, height,
+        position: 'fixed',
+        transform: 'none',
+        width,
+        height,
         left: Math.max(margin, Math.min(left, viewportWidth - width - margin)),
         top: Math.max(margin, Math.min(top, viewportHeight - height - margin)),
       })
@@ -54,7 +64,27 @@ export function AnchoredEmojiPopover({ children, onClose }: { children: ReactNod
     }
   }, [])
 
-  return <><span ref={anchorRef} hidden />{createPortal(<div ref={ref} className="emoji-popover anchored-page-picker" style={style} role="dialog" aria-label="Choose an emoji" onKeyDown={event => {
-    if (event.key === 'Escape') { event.stopPropagation(); onClose() }
-  }}>{children}</div>, document.body)}</>
+  return (
+    <>
+      <span ref={anchorRef} hidden />
+      {createPortal(
+        <div
+          ref={ref}
+          className="emoji-popover anchored-page-picker"
+          style={style}
+          role="dialog"
+          aria-label="Choose an emoji"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              onClose()
+            }
+          }}
+        >
+          {children}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
 }
