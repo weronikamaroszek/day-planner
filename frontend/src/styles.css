@@ -3636,12 +3636,9 @@ body,
 .account-menu.language-menu {
   min-width: 0;
 }
-/* In the help dialog the language choice sits at the top, above the close button. */
+/* In the help dialog the language choice sits top left; the close button stays top right. */
 .help-heading .help-language {
-  align-self: flex-end;
-}
-.help-heading .help-language ~ .modal-close {
-  top: 48px;
+  align-self: flex-start;
 }
 .mobile-language-options {
   display: none;
