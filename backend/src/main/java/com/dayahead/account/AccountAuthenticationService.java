@@ -1,7 +1,5 @@
 package com.dayahead.account;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,11 +18,12 @@ public class AccountAuthenticationService {
     }
 
     public Optional<UUID> authenticate(String email, String password) {
-        if (email == null || password == null || email.length() > 320
-                || password.getBytes(StandardCharsets.UTF_8).length > 1024) {
+        if (email == null || password == null) return Optional.empty();
+        String normalized = AccountRules.normalizeEmail(email);
+        if (normalized.length() > AccountRules.MAX_EMAIL_LENGTH || AccountRules.isPasswordTooLong(password)) {
             return Optional.empty();
         }
-        var account = accounts.findCredentials(email.strip().toLowerCase(Locale.ROOT));
+        var account = accounts.findCredentials(normalized);
         boolean matches = passwords.matches(password, account.map(AccountCredentials::passwordHash).orElse(dummyHash));
         return matches ? account.map(AccountCredentials::id) : Optional.empty();
     }

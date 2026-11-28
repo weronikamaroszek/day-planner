@@ -1,7 +1,5 @@
 package com.dayahead.account;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.dao.DuplicateKeyException;
@@ -21,10 +19,10 @@ public class AccountService {
 
     public UUID register(String email, String password) {
         if (email == null || password == null) throw new IllegalArgumentException("Invalid account details");
-        String normalized = email.strip().toLowerCase(Locale.ROOT);
+        String normalized = AccountRules.normalizeEmail(email);
         int length = password.codePointCount(0, password.length());
-        if (normalized.length() > 320 || !EMAIL.matcher(normalized).matches()
-                || length < 12 || password.getBytes(StandardCharsets.UTF_8).length > 1024) {
+        if (normalized.length() > AccountRules.MAX_EMAIL_LENGTH || !EMAIL.matcher(normalized).matches()
+                || length < AccountRules.MIN_PASSWORD_LENGTH || AccountRules.isPasswordTooLong(password)) {
             throw new IllegalArgumentException("Invalid account details");
         }
         UUID id = UUID.randomUUID();

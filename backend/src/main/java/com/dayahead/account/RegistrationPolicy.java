@@ -1,6 +1,5 @@
 package com.dayahead.account;
 
-import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +24,6 @@ public class RegistrationPolicy {
     }
 
     private static String normalize(String email) {
-        return email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+        return email == null ? "" : AccountRules.normalizeEmail(email);
     }
 }
