@@ -4379,7 +4379,8 @@ body,
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-  .mobile-drawer-help {
+  /* The account button (signed in only) takes the bottom spot; for guests help moves down instead. */
+  .mobile-drawer-sign-in ~ .mobile-drawer-help {
     margin-top: 0;
   }
 }
