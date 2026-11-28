@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The signed-in account's display name and avatar emoji. */
+/** The signed-in account's display name and profile emoji. */
 @RestController
 @RequestMapping("/api/profile")
 public class ProfileController {

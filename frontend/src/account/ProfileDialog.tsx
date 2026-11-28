@@ -3,7 +3,7 @@ import { EmojiPicker } from '../components/EmojiPicker'
 import { csrfHeaders } from './csrf'
 import { t } from '../i18n'
 
-export type Profile = { name: string; avatar: string }
+export type Profile = { name: string; profileEmoji: string }
 
 export function ProfileDialog({
   profile,
@@ -15,7 +15,7 @@ export function ProfileDialog({
   onSaved: (profile: Profile) => void
 }) {
   const [name, setName] = useState(profile.name)
-  const [avatar, setAvatar] = useState(profile.avatar)
+  const [profileEmoji, setProfileEmoji] = useState(profile.profileEmoji)
   const [choosingEmoji, setChoosingEmoji] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +28,7 @@ export function ProfileDialog({
         method: 'PUT',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', ...(await csrfHeaders()) },
-        body: JSON.stringify({ name, avatar }),
+        body: JSON.stringify({ name, profileEmoji }),
       })
       if (!response.ok) throw new Error('save failed')
       onSaved((await response.json()) as Profile)
@@ -86,7 +86,7 @@ export function ProfileDialog({
             aria-expanded={choosingEmoji}
             onClick={() => setChoosingEmoji((open) => !open)}
           >
-            {avatar} <span>{t.profile.changeEmoji}</span>
+            {profileEmoji} <span>{t.profile.changeEmoji}</span>
           </button>
           {choosingEmoji && (
             <div
@@ -115,7 +115,7 @@ export function ProfileDialog({
                 <EmojiPicker
                   skinTonesDisabled
                   onEmojiClick={(data) => {
-                    setAvatar(data.emoji)
+                    setProfileEmoji(data.emoji)
                     setChoosingEmoji(false)
                   }}
                   width="100%"

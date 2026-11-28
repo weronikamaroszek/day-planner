@@ -58,13 +58,13 @@ class AccountDatabaseIT {
         var session = login.getResponse().getCookie("SESSION");
         mvc.perform(get("/api/me").cookie(session)).andExpect(status().isOk());
         mvc.perform(put("/api/profile").cookie(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Alex\",\"avatar\":\"🦊\"}"))
+                .content("{\"name\":\"Alex\",\"profileEmoji\":\"🦊\"}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/profile").cookie(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Alex"))
-                .andExpect(jsonPath("$.avatar").value("🦊"));
+                .andExpect(jsonPath("$.profileEmoji").value("🦊"));
         mvc.perform(put("/api/profile").cookie(session).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Other\",\"avatar\":\"🌱\"}"))
+                .content("{\"name\":\"Other\",\"profileEmoji\":\"🌱\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/logout").cookie(session).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(get("/api/me")).andExpect(status().isForbidden());

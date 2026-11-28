@@ -20,7 +20,7 @@ export function AccountButton({
       aria-expanded={profile ? menuOpen : undefined}
       onClick={onClick}
     >
-      <span aria-hidden="true">{profile?.avatar ?? '👋'}</span>{' '}
+      <span aria-hidden="true">{profile?.profileEmoji ?? '👋'}</span>{' '}
       {profile ? `${t.account.hello(profile.name)} ▾` : t.account.signIn}
     </button>
   )
