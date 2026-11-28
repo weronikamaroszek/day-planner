@@ -82,24 +82,33 @@ public class PlannerRepository {
         jdbc.update("DELETE FROM planner_settings WHERE user_id = ?", user);
     }
 
-    /** Saves the whole planner. The position columns keep the order of each list. */
+    /**
+     * Saves the whole planner. The position columns keep the order of each list.
+     * Rows are sent in batches, so a large planner needs a few database round trips instead of one per row.
+     */
     public void insertAll(UUID user, PlannerData planner) {
+        List<Object[]> tasks = new ArrayList<>();
         int position = 0;
         for (var task : planner.notebook()) {
-            jdbc.update("INSERT INTO notebook_task (user_id, id, title, emoji, pinned, position) VALUES (?, ?, ?, ?, ?, ?)",
-                    user, task.id(), task.title(), emptyIfNull(task.emoji()), task.pinned(), position++);
+            tasks.add(new Object[] {user, task.id(), task.title(), emptyIfNull(task.emoji()), task.pinned(), position++});
         }
+        List<Object[]> days = new ArrayList<>();
+        List<Object[]> items = new ArrayList<>();
         for (var plan : planner.plans().entrySet()) {
             Date date = Date.valueOf(plan.getKey());
-            jdbc.update("INSERT INTO daily_plan (user_id, plan_date) VALUES (?, ?)", user, date);
+            days.add(new Object[] {user, date});
             position = 0;
             for (var item : plan.getValue()) {
-                jdbc.update("INSERT INTO plan_item (user_id, plan_date, id, notebook_task_id, title, emoji, completed, position) "
-                                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                        user, date, item.id(), item.notebookTaskId(), item.title(), emptyIfNull(item.emoji()),
-                        item.completed(), position++);
+                items.add(new Object[] {user, date, item.id(), item.notebookTaskId(), item.title(),
+                        emptyIfNull(item.emoji()), item.completed(), position++});
             }
         }
+        // Order matters: plan items refer to both days and notebook tasks.
+        jdbc.batchUpdate("INSERT INTO notebook_task (user_id, id, title, emoji, pinned, position) VALUES (?, ?, ?, ?, ?, ?)",
+                tasks);
+        jdbc.batchUpdate("INSERT INTO daily_plan (user_id, plan_date) VALUES (?, ?)", days);
+        jdbc.batchUpdate("INSERT INTO plan_item (user_id, plan_date, id, notebook_task_id, title, emoji, completed, position) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", items);
         jdbc.update("INSERT INTO planner_settings (user_id, settings) VALUES (?, CAST(? AS jsonb))",
                 user, planner.settings().toString());
     }
