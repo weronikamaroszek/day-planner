@@ -21,6 +21,14 @@ import { useToday } from './planner/useToday'
 import { guestStorage, type PlannerStorage } from './planner/plannerStorage'
 import { ProfileDialog } from './account/ProfileDialog'
 
+// Only the owner has an account, so there is no Sign in button; the owner opens /login directly.
+const LOGIN_PATH = '/login'
+const onLoginPage = () => window.location.pathname === LOGIN_PATH
+/** Back to "/" without a reload, so a later reload or remount does not open sign-in again. */
+function leaveLoginPage() {
+  if (onLoginPage()) window.history.replaceState(null, '', '/')
+}
+
 /**
  * The planner screen. It connects the data hooks (tasks, preferences, account, date)
  * with the header, the current page and the dialogs.
@@ -36,13 +44,14 @@ function App({
 }) {
   const [view, setView] = useState<View>('today')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null)
+  const [authMode, setAuthMode] = useState<AuthMode | null>(() => (onLoginPage() ? 'login' : null))
   const [editing, setEditing] = useState<EditingTask | null>(null)
   const [showPersonalize, setShowPersonalize] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [pageEmojiPickerOpen, setPageEmojiPickerOpen] = useState(false)
   // Show help once per browser on first use; it stays available under About & help.
   const [showHelp, setShowHelp] = useState(() => {
+    if (onLoginPage()) return false
     try {
       return window.localStorage.getItem(HELP_SEEN_KEY) === null
     } catch {
@@ -80,8 +89,12 @@ function App({
     routines: planner.pinnedTasks.length || undefined,
   }
 
-  function navigate(next: View) {
+  function closeAuth() {
+    leaveLoginPage()
     setAuthMode(null)
+  }
+  function navigate(next: View) {
+    closeAuth()
     setView(next)
     setMobileMenuOpen(false)
     setPageEmojiPickerOpen(false)
@@ -167,9 +180,9 @@ function App({
           key={authMode}
           mode={authMode}
           onModeChange={setAuthMode}
-          onBack={() => setAuthMode(null)}
+          onBack={closeAuth}
           onSignedIn={() => {
-            setAuthMode(null)
+            closeAuth()
             setView('today')
             onSessionChanged?.()
             void account.refreshProfile()

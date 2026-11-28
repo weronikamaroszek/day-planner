@@ -125,22 +125,25 @@ export function AppHeader({
               <span aria-hidden="true">💡</span> {t.header.help}
             </button>
             <LanguageMenu onChange={onLanguageChange} />
-            <div className="desktop-account-control">
-              <AccountButton
-                className="sign-in-button"
-                profile={account.profile}
-                menuOpen={account.menuOpen}
-                onClick={() => account.onOpen(false)}
-              />
-              {showAccountMenu && (
-                <AccountMenu
-                  className="account-menu desktop-account-menu"
-                  error={account.error}
-                  onProfile={account.onOpenProfile}
-                  onSignOut={account.onSignOut}
+            {/* Only the owner has an account, so guests see no Sign in button; the owner signs in at /login. */}
+            {account.profile && (
+              <div className="desktop-account-control">
+                <AccountButton
+                  className="sign-in-button"
+                  profile={account.profile}
+                  menuOpen={account.menuOpen}
+                  onClick={() => account.onOpen(false)}
                 />
-              )}
-            </div>
+                {showAccountMenu && (
+                  <AccountMenu
+                    className="account-menu desktop-account-menu"
+                    error={account.error}
+                    onProfile={account.onOpenProfile}
+                    onSignOut={account.onSignOut}
+                  />
+                )}
+              </div>
+            )}
             <div className="color-control">
               <button
                 className="color-button"
@@ -174,12 +177,14 @@ export function AppHeader({
               </button>
             ))}
           </div>
-          <AccountButton
-            className="sign-in-button mobile-drawer-sign-in"
-            profile={account.profile}
-            menuOpen={account.menuOpen}
-            onClick={() => account.onOpen(true)}
-          />
+          {account.profile && (
+            <AccountButton
+              className="sign-in-button mobile-drawer-sign-in"
+              profile={account.profile}
+              menuOpen={account.menuOpen}
+              onClick={() => account.onOpen(true)}
+            />
+          )}
           {showAccountMenu && (
             <AccountMenu
               className="mobile-account-menu"

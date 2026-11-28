@@ -16,7 +16,7 @@ public class SecurityConfiguration {
         return http
                 .addFilterBefore(new AuthRateLimitFilter(), CsrfFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/icons/**", "/manifest.json", "/favicon.ico", "/day-ahead-sun.png").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/login", "/assets/**", "/icons/**", "/manifest.json", "/favicon.ico", "/day-ahead-sun.png").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/csrf").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/registration").permitAll()
