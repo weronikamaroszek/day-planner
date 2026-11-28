@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { PlannerStorage } from './plannerStorage'
 import {
   DEFAULT_ACCENT,
+  DEFAULT_TASK_EMOJI,
   FAVORITE_PALETTES_KEY,
   PAGE_EMOJI_KEY,
   SHAPE_KEY,
@@ -30,9 +31,9 @@ export function usePreferences(storage: PlannerStorage) {
   }, [storage, mobileTextSize])
   const [defaultTaskEmoji, setDefaultTaskEmoji] = useState(() => {
     try {
-      return storage.getItem('day-ahead-default-task-emoji') || '🌱'
+      return storage.getItem('day-ahead-default-task-emoji') || DEFAULT_TASK_EMOJI
     } catch {
-      return '🌱'
+      return DEFAULT_TASK_EMOJI
     }
   })
   useEffect(() => {

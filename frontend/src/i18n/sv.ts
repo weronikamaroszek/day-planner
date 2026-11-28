@@ -159,13 +159,13 @@ export const sv: Messages = {
     about: [
       'Hej, jag heter Weronika! 👋',
       'Jag älskar att planera och ordna mina tankar på ett kreativt sätt ✨',
-      'Jag byggde Day Ahead åt mig själv – kanske passar den dig också 🌱',
+      'Jag byggde Day Ahead åt mig själv – kanske passar den dig också 🌞',
     ],
     contactQuestion: 'Har du en idé, en synpunkt eller ett tips om appen? 💡',
     contactAction: 'Skriv till mig på',
     guestData: {
       title: 'Dina data',
-      body: 'Som gäst sparas dina planer bara i den här webbläsaren – de syns inte på andra enheter, och om du rensar webbläsarens data försvinner de. När du är inloggad sparas planerna på ditt konto och finns på alla dina enheter.',
+      body: 'Dina planer sparas bara i den här webbläsaren, och om du rensar webbläsarens data försvinner de. Nya konton är inte tillgängliga än.',
     },
     steps: [
       {
@@ -179,7 +179,7 @@ export const sv: Messages = {
         body: 'Välj färg och form på kryssrutorna. Namnge en egen färg och tryck på Lägg till i favoriter för att spara den.',
       },
       {
-        emoji: '🌱',
+        emoji: '🌞',
         title: 'Standardemoji',
         body: 'Välj standardemoji för uppgifter under Anpassa. Nya uppgifter får den automatiskt. Du kan byta den för varje uppgift.',
       },

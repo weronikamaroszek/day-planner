@@ -170,13 +170,13 @@ export const pl: Messages = {
     about: [
       'Cześć, jestem Weronika! 👋',
       'Uwielbiam planować i porządkować myśli w kreatywny sposób ✨',
-      'Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie 🌱',
+      'Day Ahead zbudowałam dla siebie, ale może przyda się też Tobie 🌞',
     ],
     contactQuestion: 'Masz pomysł, uwagę albo wskazówkę do aplikacji? 💡',
     contactAction: 'Napisz do mnie na',
     guestData: {
       title: 'Twoje dane',
-      body: 'Jako gość zapisujesz plany tylko w tej przeglądarce – nie pojawią się na innych urządzeniach, a wyczyszczenie danych przeglądarki je usunie. Po zalogowaniu plany zapisują się na Twoim koncie i są widoczne na wszystkich urządzeniach.',
+      body: 'Plany zapisują się tylko w tej przeglądarce, a wyczyszczenie jej danych je usunie. Nowe konta nie są jeszcze dostępne.',
     },
     steps: [
       {
@@ -190,7 +190,7 @@ export const pl: Messages = {
         body: 'Wybierz kolor i kształt pola wyboru. Nazwij własny kolor i dotknij „Dodaj do ulubionych”, aby go zachować.',
       },
       {
-        emoji: '🌱',
+        emoji: '🌞',
         title: 'Domyślna emotka',
         body: 'Wybierz domyślną emotkę zadań w Personalizuj. Nowe zadania dostaną ją automatycznie. Każdemu zadaniu możesz ją zmienić.',
       },

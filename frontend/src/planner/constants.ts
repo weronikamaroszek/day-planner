@@ -14,6 +14,8 @@ export const palettes: Palette[] = [
   { name: 'Midnight', color: '#2f3e5c' },
 ]
 export const DEFAULT_ACCENT = palettes[3].color
+/** Emoji for new tasks until the user picks their own default in Personalize. */
+export const DEFAULT_TASK_EMOJI = '🌞'
 
 export const defaultPageEmojis: Record<EmojiPage, string> = {
   today: '🌅',
