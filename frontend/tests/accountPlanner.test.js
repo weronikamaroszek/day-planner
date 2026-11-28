@@ -34,6 +34,8 @@ test('rejects malformed account data before it can reach the planner', async () 
     { ...planner, notebook: [{ id: 'x', title: 'Task', emoji: '', pinned: 'yes' }] },
     { ...planner, plans: { '2026-11-01': 'not a task list' } },
     { ...planner, settings: [] },
+    { ...planner, settings: { 'day-ahead-accent': 5 } },
+    { ...planner, settings: { 'day-ahead-accent': null } },
     { ...planner, revision: -1 },
   ]) {
     const replies = [reply({ id: 'account-a' }), reply(invalid), reply({ id: 'account-a' })]

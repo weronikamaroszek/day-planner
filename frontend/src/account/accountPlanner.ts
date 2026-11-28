@@ -24,6 +24,7 @@ function isPlannerSnapshot(planner: unknown): planner is AccountPlannerSnapshot 
     !Array.isArray(planner.notebook) ||
     !isObject(planner.plans) ||
     !isObject(planner.settings) ||
+    !Object.values(planner.settings).every((value) => typeof value === 'string') ||
     !Number.isSafeInteger(planner.revision) ||
     (planner.revision as number) < 0
   )
