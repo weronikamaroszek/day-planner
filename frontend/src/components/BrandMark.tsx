@@ -1,3 +1,10 @@
+/**
+ * The "Day Ahead" logo. Each letter is its own element so the CSS can place and style it.
+ *
+ * Hidden from screen readers (used by blind and low-vision people): otherwise they would read
+ * the logo letter by letter. They hear the name from the link around the logo instead,
+ * which has aria-label="Day Ahead" (see AppHeader).
+ */
 export function BrandMark() {
   return (
     <span className="brand-lockup" aria-hidden="true">
