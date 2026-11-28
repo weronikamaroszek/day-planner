@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { t } from '../i18n'
 
 export function QuickAdd({
@@ -9,7 +9,7 @@ export function QuickAdd({
   showCheckbox?: boolean
 }) {
   const [value, setValue] = useState('')
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!value.trim()) return
     onSubmit(value)

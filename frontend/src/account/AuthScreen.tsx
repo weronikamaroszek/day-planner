@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { csrfHeaders } from './csrf'
 import { t } from '../i18n'
 
@@ -66,7 +66,7 @@ export function AuthScreen({
     }
   }
   const register = mode === 'register'
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)

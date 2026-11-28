@@ -1,4 +1,4 @@
-import { Suspense, useState, type FormEvent } from 'react'
+import { Suspense, useState, type SubmitEvent } from 'react'
 import { EmojiPicker } from '../components/EmojiPicker'
 import { csrfHeaders } from './csrf'
 import { t } from '../i18n'
@@ -19,7 +19,7 @@ export function ProfileDialog({
   const [choosingEmoji, setChoosingEmoji] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  async function save(event: FormEvent) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
     setError('')

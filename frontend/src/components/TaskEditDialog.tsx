@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { resolveTaskEmoji } from '../planner/taskEmoji'
 import type { ComposerTarget, NotebookTask, PlanTask } from '../planner/types'
 import { EmojiPickerPopover } from './EmojiPickerPopover'
@@ -30,7 +30,7 @@ export function TaskEditDialog({
   const [pinned, setPinned] = useState('pinned' in task ? task.pinned : false)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = title.trim()
     if (trimmed) onSave({ title: trimmed, emoji, pinned })
