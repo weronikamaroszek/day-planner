@@ -18,6 +18,10 @@ public class AccountRepository {
                 id, email, passwordHash);
     }
 
+    public void updatePasswordHash(UUID id, String passwordHash) {
+        jdbc.update("UPDATE app_user SET password_hash = ? WHERE id = ?", passwordHash, id);
+    }
+
     public Optional<AccountCredentials> findCredentials(String email) {
         return jdbc.query("SELECT id, email, password_hash FROM app_user WHERE email = ?",
                 (rs, row) -> new AccountCredentials(rs.getObject("id", UUID.class),
