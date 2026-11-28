@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../i18n'
 
@@ -13,6 +20,15 @@ export function AnchoredEmojiPopover({
   const ref = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<HTMLSpanElement>(null)
   const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' })
+  const focused = useRef(false)
+
+  // The popup starts hidden until it is placed, and a hidden element cannot take focus,
+  // so keyboard focus moves in only once it is visible. preventScroll keeps the page still.
+  useEffect(() => {
+    if (focused.current || style.visibility === 'hidden') return
+    focused.current = true
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
+  }, [style])
 
   useLayoutEffect(() => {
     const popup = ref.current!

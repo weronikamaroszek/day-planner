@@ -1,5 +1,5 @@
-import { Suspense, useState, type SubmitEvent } from 'react'
-import { EmojiPicker } from '../components/EmojiPicker'
+import { useState, type SubmitEvent } from 'react'
+import { EmojiPickerPanel } from '../components/EmojiPickerPanel'
 import { csrfHeaders } from './csrf'
 import { t } from '../i18n'
 
@@ -100,30 +100,13 @@ export function ProfileDialog({
                 }
               }}
             >
-              <div className="emoji-picker-heading">
-                <span>{t.emojiPicker.heading}</span>
-                <button
-                  type="button"
-                  className="emoji-picker-close"
-                  aria-label={t.emojiPicker.close}
-                  onClick={() => setChoosingEmoji(false)}
-                >
-                  ×
-                </button>
-              </div>
-              <Suspense fallback={<div className="emoji-loading">{t.emojiPicker.loading}</div>}>
-                <EmojiPicker
-                  skinTonesDisabled
-                  onEmojiClick={(data) => {
-                    setProfileEmoji(data.emoji)
-                    setChoosingEmoji(false)
-                  }}
-                  width="100%"
-                  height={360}
-                  autoFocusSearch={false}
-                  previewConfig={{ showPreview: false }}
-                />
-              </Suspense>
+              <EmojiPickerPanel
+                onPick={(picked) => {
+                  setProfileEmoji(picked)
+                  setChoosingEmoji(false)
+                }}
+                onClose={() => setChoosingEmoji(false)}
+              />
             </div>
           )}
         </div>

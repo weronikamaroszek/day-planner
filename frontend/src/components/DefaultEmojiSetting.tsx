@@ -1,5 +1,5 @@
-import { Suspense, useState } from 'react'
-import { EmojiPicker } from './EmojiPicker'
+import { useState } from 'react'
+import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { t } from '../i18n'
 
 export function DefaultEmojiSetting({
@@ -33,30 +33,15 @@ export function DefaultEmojiSetting({
             }
           }}
         >
-          <div className="emoji-picker-heading">
-            <span>{t.emojiPicker.heading}</span>
-            <button
-              type="button"
-              className="emoji-picker-close"
-              aria-label={t.personalize.closeDefaultEmoji}
-              onClick={() => setOpen(false)}
-            >
-              ×
-            </button>
-          </div>
-          <Suspense fallback={<div className="emoji-loading">{t.emojiPicker.loading}</div>}>
-            <EmojiPicker
-              skinTonesDisabled
-              onEmojiClick={(data) => {
-                onChange(data.emoji)
-                setOpen(false)
-              }}
-              width="100%"
-              height={340}
-              autoFocusSearch={false}
-              previewConfig={{ showPreview: false }}
-            />
-          </Suspense>
+          <EmojiPickerPanel
+            onPick={(picked) => {
+              onChange(picked)
+              setOpen(false)
+            }}
+            onClose={() => setOpen(false)}
+            closeLabel={t.personalize.closeDefaultEmoji}
+            height={340}
+          />
         </div>
       )}
     </section>
