@@ -3,6 +3,7 @@ import type { PlannerStorage } from './plannerStorage'
 import { STORAGE_KEY } from './constants'
 import { syncTaskEmoji } from './taskEmoji'
 import { syncTaskTitle } from './taskTitle'
+import { addNotebookTaskToPlan, moveHistoryTaskToAllTasks, pinPlanTask } from './plannerOperations'
 import { createTaskId, readStore } from './store'
 import type { NotebookTask, PlanTask, Store } from './types'
 import { t } from '../i18n'
@@ -86,20 +87,8 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
       notify(t.toast.alreadyInPlan)
       return
     }
-    const newPlanTask: PlanTask = {
-      id: createTaskId(),
-      title: template.title,
-      emoji: template.emoji,
-      completed: false,
-      ...(template.pinned ? { notebookTaskId: template.id } : {}),
-    }
-    setStore((current) => ({
-      ...current,
-      notebook: template.pinned
-        ? current.notebook
-        : current.notebook.filter((task) => task.id !== template.id),
-      plans: { ...current.plans, [targetKey]: [...(current.plans[targetKey] ?? []), newPlanTask] },
-    }))
+    const newTaskId = createTaskId()
+    setStore((current) => addNotebookTaskToPlan(current, template.id, targetKey, newTaskId))
     const forToday = targetKey === todayKey
     if (template.pinned)
       notify(forToday ? t.toast.routineAddedToToday : t.toast.routineAddedToTomorrow)
@@ -107,10 +96,11 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
   }
   function togglePinned(task: NotebookTask) {
     const nextPinned = !task.pinned
+    // Flip the newest value, so two quick clicks pin and unpin instead of repeating one.
     setStore((current) => ({
       ...current,
       notebook: current.notebook.map((item) =>
-        item.id === task.id ? { ...item, pinned: nextPinned } : item,
+        item.id === task.id ? { ...item, pinned: !item.pinned } : item,
       ),
     }))
     notify(nextPinned ? t.toast.pinned : t.toast.unpinned)
@@ -123,35 +113,8 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
       togglePinned(linkedTask)
       return
     }
-    const routine: NotebookTask = {
-      ...(linkedTask ?? { id: createTaskId() }),
-      title: task.title,
-      emoji: task.emoji,
-      pinned: true,
-    }
-    setStore((current) => {
-      const notebook = current.notebook.some((item) => item.id === routine.id)
-        ? current.notebook.map((item) => (item.id === routine.id ? routine : item))
-        : [routine, ...current.notebook]
-      const plans = { ...current.plans }
-      for (const key of [todayKey, tomorrowKey]) {
-        const items = [...(plans[key] ?? [])]
-        const linkedIndex = items.findIndex((item) => item.notebookTaskId === routine.id)
-        if (linkedIndex >= 0) continue
-        const matchingIndex = items.findIndex(
-          (item) =>
-            item.title.trim().toLowerCase() === task.title.trim().toLowerCase() &&
-            item.emoji === task.emoji,
-        )
-        if (matchingIndex >= 0) {
-          items[matchingIndex] = { ...items[matchingIndex], notebookTaskId: routine.id }
-        } else {
-          items.push({ ...task, id: createTaskId(), completed: false, notebookTaskId: routine.id })
-        }
-        plans[key] = items
-      }
-      return { ...current, notebook, plans }
-    })
+    const routineId = createTaskId()
+    setStore((current) => pinPlanTask(current, task.id, [todayKey, tomorrowKey], routineId))
     notify(t.toast.pinnedFromPlan)
   }
   function removeNotebookTask(task: NotebookTask) {
@@ -205,23 +168,8 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
     const alreadyInAllTasks = store.notebook.some(
       (item) => item.title.trim().toLocaleLowerCase() === task.title.trim().toLocaleLowerCase(),
     )
-    const notebookTask: NotebookTask = {
-      id: createTaskId(),
-      title: task.title,
-      emoji: task.emoji,
-      pinned: false,
-    }
-    setStore((current) => {
-      const plans = { ...current.plans }
-      const remaining = (plans[historyKey] ?? []).filter((item) => item.id !== task.id)
-      if (remaining.length) plans[historyKey] = remaining
-      else delete plans[historyKey]
-      return {
-        ...current,
-        notebook: alreadyInAllTasks ? current.notebook : [notebookTask, ...current.notebook],
-        plans,
-      }
-    })
+    const notebookId = createTaskId()
+    setStore((current) => moveHistoryTaskToAllTasks(current, task.id, historyKey, notebookId))
     notify(alreadyInAllTasks ? t.toast.movedToAllTasks : t.toast.addedToAllTasks)
   }
 
