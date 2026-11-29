@@ -3,7 +3,10 @@ import type { PlannerStorage } from './plannerStorage'
 import {
   DEFAULT_ACCENT,
   DEFAULT_TASK_EMOJI,
+  DEFAULT_TASK_EMOJI_KEY,
   FAVORITE_PALETTES_KEY,
+  HIDDEN_PALETTES_KEY,
+  MOBILE_TEXT_SIZE_KEY,
   PAGE_EMOJI_KEY,
   SHAPE_KEY,
   THEME_KEY,
@@ -19,7 +22,7 @@ import type { CheckShape, EmojiPage, Palette } from './types'
 export function usePreferences(storage: PlannerStorage) {
   const [mobileTextSize, setMobileTextSize] = useState<'small' | 'medium' | 'large'>(() => {
     try {
-      const saved = storage.getItem('day-ahead-mobile-text-size')
+      const saved = storage.getItem(MOBILE_TEXT_SIZE_KEY)
       // Small is the default; medium and large can be chosen in Personalize.
       return saved === 'medium' || saved === 'large' ? saved : 'small'
     } catch {
@@ -27,17 +30,17 @@ export function usePreferences(storage: PlannerStorage) {
     }
   })
   useEffect(() => {
-    storage.setItem('day-ahead-mobile-text-size', mobileTextSize)
+    storage.setItem(MOBILE_TEXT_SIZE_KEY, mobileTextSize)
   }, [storage, mobileTextSize])
   const [defaultTaskEmoji, setDefaultTaskEmoji] = useState(() => {
     try {
-      return storage.getItem('day-ahead-default-task-emoji') || DEFAULT_TASK_EMOJI
+      return storage.getItem(DEFAULT_TASK_EMOJI_KEY) || DEFAULT_TASK_EMOJI
     } catch {
       return DEFAULT_TASK_EMOJI
     }
   })
   useEffect(() => {
-    storage.setItem('day-ahead-default-task-emoji', defaultTaskEmoji)
+    storage.setItem(DEFAULT_TASK_EMOJI_KEY, defaultTaskEmoji)
   }, [storage, defaultTaskEmoji])
   const [accent, setAccent] = useState(() => {
     try {
@@ -72,7 +75,7 @@ export function usePreferences(storage: PlannerStorage) {
   })
   const [hiddenPaletteNames, setHiddenPaletteNames] = useState<string[]>(() => {
     try {
-      const saved: unknown = JSON.parse(storage.getItem('day-ahead-hidden-palettes') ?? '[]')
+      const saved: unknown = JSON.parse(storage.getItem(HIDDEN_PALETTES_KEY) ?? '[]')
       return Array.isArray(saved)
         ? saved.filter((name): name is string => typeof name === 'string')
         : []
@@ -81,7 +84,7 @@ export function usePreferences(storage: PlannerStorage) {
     }
   })
   useEffect(() => {
-    storage.setItem('day-ahead-hidden-palettes', JSON.stringify(hiddenPaletteNames))
+    storage.setItem(HIDDEN_PALETTES_KEY, JSON.stringify(hiddenPaletteNames))
   }, [storage, hiddenPaletteNames])
   const [pageEmojis, setPageEmojis] = useState<Record<EmojiPage, string>>(() => {
     try {

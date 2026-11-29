@@ -5,6 +5,9 @@ export const THEME_KEY = 'day-ahead-cool-color'
 export const SHAPE_KEY = 'day-ahead-check-shape'
 export const PAGE_EMOJI_KEY = 'day-ahead-page-emojis'
 export const FAVORITE_PALETTES_KEY = 'day-ahead-favorite-palettes'
+export const HIDDEN_PALETTES_KEY = 'day-ahead-hidden-palettes'
+export const DEFAULT_TASK_EMOJI_KEY = 'day-ahead-default-task-emoji'
+export const MOBILE_TEXT_SIZE_KEY = 'day-ahead-mobile-text-size'
 // The names are also ids: hidden built-in colours are stored by name. Translations live in t.personalize.paletteNames.
 export const palettes: Palette[] = [
   { name: 'Lavender', color: '#a596cc' },
