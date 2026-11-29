@@ -1,6 +1,8 @@
 import type { EmojiPage, Palette, View } from './types'
 
 export const STORAGE_KEY = 'day-ahead-v1'
+/** A copy of planner data that could not be read, kept so it can be recovered by hand. */
+export const UNREADABLE_STORAGE_KEY = 'day-ahead-v1-unreadable'
 export const THEME_KEY = 'day-ahead-cool-color'
 export const SHAPE_KEY = 'day-ahead-check-shape'
 export const PAGE_EMOJI_KEY = 'day-ahead-page-emojis'

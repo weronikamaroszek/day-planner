@@ -1,5 +1,6 @@
 import type { PlannerStorage } from './plannerStorage'
-import { STORAGE_KEY } from './constants'
+// The ".ts" ending lets the Node tests load this file directly (tsconfig allows it).
+import { STORAGE_KEY, UNREADABLE_STORAGE_KEY } from './constants.ts'
 import type { Store } from './types'
 
 export function createTaskId(): string {
@@ -16,9 +17,24 @@ export function starterStore(): Store {
   return { notebook: [], plans: {} }
 }
 
-export function readStore(storage: PlannerStorage): Store {
+/**
+ * Copies saved planner data that could not be read to its own key before the planner
+ * starts empty, so the next save does not erase it and it can still be recovered.
+ * The first copy is kept: a later failure must not replace the oldest data.
+ */
+function keepUnreadableCopy(storage: PlannerStorage, saved: string) {
   try {
-    const saved = storage.getItem(STORAGE_KEY)
+    if (storage.getItem(UNREADABLE_STORAGE_KEY) === null)
+      storage.setItem(UNREADABLE_STORAGE_KEY, saved)
+  } catch {
+    /* Storage is full or blocked; nothing more can be kept. */
+  }
+}
+
+export function readStore(storage: PlannerStorage): Store {
+  let saved: string | null = null
+  try {
+    saved = storage.getItem(STORAGE_KEY)
     if (saved) {
       const data = JSON.parse(saved) as {
         notebook?: Array<{ id: string; title: string; emoji?: string; pinned?: boolean }>
@@ -55,7 +71,8 @@ export function readStore(storage: PlannerStorage): Store {
       return { notebook, plans }
     }
   } catch {
-    /* Start fresh if local browser storage is unavailable. */
+    // Start fresh if storage is unavailable or the saved data cannot be read.
+    if (saved) keepUnreadableCopy(storage, saved)
   }
   return starterStore()
 }
