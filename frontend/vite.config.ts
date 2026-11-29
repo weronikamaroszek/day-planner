@@ -1,3 +1,5 @@
+// This file runs in Node.js (not the browser), so it uses Node's types, e.g. for `process`.
+/// <reference types="node" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
