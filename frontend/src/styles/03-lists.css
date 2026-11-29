@@ -1,0 +1,224 @@
+/* A simpler planner surface with quick capture and drag-to-reorder lists. */
+.page-heading {
+  margin-bottom: 23px;
+}
+.page-heading h1 {
+  font-size: 30px;
+}
+.page-heading p {
+  margin-top: 5px;
+}
+.plan-section {
+  padding-bottom: 16px;
+}
+.plan-section .empty-state {
+  min-height: 110px;
+}
+.drag-handle {
+  width: 12px;
+  flex: 0 0 12px;
+  color: #b1b8ae;
+  cursor: grab;
+  font-size: 15px;
+  line-height: 1;
+  user-select: none;
+}
+.task-row[draggable='true'] {
+  cursor: grab;
+}
+.task-row[draggable='true']:active,
+.drag-handle:active {
+  cursor: grabbing;
+}
+.task-row.is-dragging {
+  opacity: 0.4;
+}
+.choose-notebook {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--accent-line);
+}
+.choose-notebook-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-deep);
+  font-size: 11px;
+  font-weight: 600;
+}
+.choose-notebook-button > span:first-child {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 400;
+}
+.notebook-picker {
+  margin: 8px 0 3px;
+}
+.quick-add {
+  min-height: 57px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 0;
+  padding: 8px 5px;
+  border: 0;
+  border-bottom: 1px solid var(--accent-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.quick-add-checkbox {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 1px solid #cbd5c9;
+  border-radius: var(--check-radius, 5px);
+}
+.quick-add input {
+  min-width: 0;
+  min-height: 38px;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--accent-deep);
+  font-size: 15px;
+}
+.quick-add input::placeholder {
+  color: #7b857d;
+  opacity: 1;
+}
+.quick-add input:focus::placeholder {
+  color: transparent;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+.completed-group {
+  margin-top: 4px;
+  border-top: 1px solid var(--accent-line);
+}
+.completed-toggle {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 5px;
+  border: 0;
+  background: transparent;
+  color: #858d86;
+  text-align: left;
+  font-size: 15px;
+}
+.completed-toggle:hover {
+  color: var(--accent-deep);
+}
+.completed-chevron {
+  display: inline-block;
+  color: #7d8780;
+  font-size: 19px;
+  line-height: 1;
+  transform: rotate(0deg);
+  transition: transform 0.16s ease;
+}
+.completed-chevron.open {
+  transform: rotate(90deg);
+}
+.completed-list {
+  border-top: 0;
+}
+.completed-list .task-row {
+  color: #8e968f;
+}
+.completed-list .task-title {
+  color: #8c938d;
+}
+.completed-list .row-tools {
+  opacity: 1;
+}
+.page-title-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.page-emoji-control {
+  position: relative;
+  flex: 0 0 auto;
+}
+.page-emoji-trigger {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 5%, #fffefa);
+  font-size: 34px;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.page-emoji-trigger:hover {
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.emoji-popover.anchored-page-picker {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(100dvh - 24px);
+}
+.anchored-page-picker .emoji-picker-heading {
+  flex: 0 0 auto;
+}
+.anchored-page-picker aside {
+  min-height: 0;
+  flex: 1;
+}
+.routine-section {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .page-heading {
+    align-items: flex-start;
+  }
+  .page-heading h1 {
+    font-size: 27px;
+  }
+  .page-title-group {
+    gap: 10px;
+  }
+  .page-emoji-trigger {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    font-size: 34px;
+  }
+  .quick-add {
+    min-height: 53px;
+  }
+  .quick-add input {
+    font-size: 14px;
+  }
+  .completed-toggle {
+    font-size: 14px;
+  }
+}

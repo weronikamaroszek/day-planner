@@ -1,0 +1,53 @@
+/* Keep the interface copy consistent; page titles remain the one large text style. */
+:root {
+  --planner-copy-size: 15px;
+}
+.nav-item,
+.nav-count,
+.date-pill,
+.color-button,
+.page-heading p,
+.section-title-row h2,
+.section-hint,
+.simple-progress,
+.task-total,
+.task-title,
+.quick-add input,
+.choose-notebook-button,
+.completed-toggle,
+.plan-button,
+.restore-button,
+.empty-inline,
+.picker-empty,
+.picker-row,
+.history-status,
+.empty-state strong,
+.empty-state p,
+.task-input,
+.input-label,
+.cancel-button,
+.toast {
+  font-size: var(--planner-copy-size);
+}
+.nav-item {
+  white-space: nowrap;
+}
+.section-title-row h2 {
+  font-size: var(--planner-copy-size);
+}
+@media (max-width: 760px) {
+  :root {
+    --planner-copy-size: 18px;
+  }
+  .main-nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-item {
+    flex: 0 0 auto;
+  }
+}

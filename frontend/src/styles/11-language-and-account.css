@@ -1,0 +1,164 @@
+/* Language: a menu in the desktop top bar, a row of buttons in the phone menu. */
+.desktop-language-control {
+  position: relative;
+}
+.language-flags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.language-flags button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+}
+.language-flags button.selected {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+.flag {
+  display: block;
+  width: 24px;
+  height: 16px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #0000001f;
+}
+.language-button {
+  gap: 4px;
+}
+.account-menu.language-menu {
+  min-width: 0;
+}
+/* In the help dialog the language choice sits top left; the close button stays top right. */
+.help-heading .help-language {
+  align-self: flex-start;
+}
+.mobile-language-options {
+  display: none;
+}
+@media (min-width: 761px) {
+  .topbar-tools > .desktop-language-control {
+    order: 1;
+  }
+}
+@media (max-width: 760px) {
+  .desktop-language-control {
+    display: none;
+  }
+  .mobile-language-options {
+    display: flex;
+    flex-shrink: 0;
+    padding: 8px 14px 4px;
+  }
+  .mobile-language-options .flag {
+    width: 30px;
+    height: 20px;
+  }
+}
+.workspace-status {
+  padding: 8px 16px;
+  color: #425448;
+  background: #fffefa;
+  font-size: 14px;
+  text-align: center;
+}
+.workspace-status button {
+  margin-left: 12px;
+  padding: 4px 10px;
+  border: 1px solid #88958a;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.profile-dialog label {
+  display: block;
+  margin-bottom: 8px;
+}
+.profile-dialog p {
+  margin: 18px 0 8px;
+}
+.profile-emoji-control {
+  position: relative;
+}
+.profile-emoji-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #88958a;
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 24px;
+}
+.profile-emoji-trigger span {
+  color: var(--accent-deep);
+  font-size: var(--planner-copy-size);
+}
+.profile-dialog .emoji-popover {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+}
+@media (min-width: 800px) {
+  .profile-dialog--emoji-open {
+    position: relative;
+    transform: translateX(-165px);
+    animation: none;
+  }
+  .profile-dialog .profile-emoji-control {
+    position: static;
+  }
+  .profile-dialog .emoji-popover {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 16px);
+    transform: translateY(-50%);
+  }
+}
+.auth-back {
+  margin-top: 22px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-deep);
+  font-size: var(--planner-copy-size);
+}
+.auth-back-to-planner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-pale);
+}
+.auth-back-to-planner:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .auth-page {
+    padding: 18px 14px;
+  }
+  .auth-card {
+    padding: 22px 18px;
+  }
+  .auth-sun {
+    width: 96px;
+    height: 96px;
+  }
+  .sign-in-button {
+    align-self: flex-start;
+  }
+}

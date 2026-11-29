@@ -1,0 +1,222 @@
+.personalize-dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 20px;
+  background: var(--paper, #fffefa);
+  color: var(--accent-deep);
+  overflow: hidden;
+}
+.personalize-dialog::backdrop {
+  background: #35443b66;
+  backdrop-filter: blur(3px);
+}
+.personalize-content {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 26px);
+  padding: 20px;
+}
+.personalize-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding-bottom: 12px;
+}
+.personalize-heading h2 {
+  margin: 0;
+  font: 500 32px var(--serif);
+}
+.personalize-heading .modal-close {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  font-size: 28px;
+}
+.personalize-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-size: var(--planner-copy-size);
+}
+.personalize-body .color-help,
+.personalize-body .palette-option small,
+.personalize-body .custom-color,
+.personalize-body .save-color-favorite input,
+.personalize-body .save-color-favorite button,
+.personalize-body .shape-options,
+.personalize-body .shape-options button {
+  font-size: inherit;
+}
+.personalize-body .color-help {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+/* A quiet text link at the end of Personalize, so it is not pressed by accident. */
+.personalize-body .reset-settings {
+  display: block;
+  margin: 18px auto 4px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #7a7f75;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.personalize-body .palette-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.palette-row .palette-option {
+  flex: 1;
+  min-width: 0;
+}
+.remove-palette {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 26px;
+}
+.personalize-body .palette-option {
+  flex-direction: row;
+  gap: 14px;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.personalize-body .palette-option > span {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+}
+.personalize-body .palette-option small {
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 0;
+}
+.personalize-body .custom-color {
+  gap: 12px;
+}
+.personalize-body .custom-color input {
+  width: 48px;
+  height: 44px;
+  flex: 0 0 48px;
+}
+.personalize-body .save-color-favorite {
+  flex-direction: column;
+  align-items: stretch;
+}
+.personalize-body .save-color-favorite input {
+  flex: 0 0 auto;
+  height: 44px;
+  width: 100%;
+}
+.personalize-body .save-color-favorite button {
+  min-height: 44px;
+  white-space: normal;
+}
+.personalize-body .shape-options > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.personalize-body .shape-options button {
+  flex-direction: row;
+  gap: 12px;
+  min-height: 48px;
+}
+.personalize-body .shape-options i {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+.personalize-body .save-color-favorite input:focus-visible {
+  outline-offset: -3px;
+}
+.personalize-body .palette-option:hover,
+.personalize-body .palette-option.selected,
+.personalize-body .shape-options button:hover,
+.personalize-body .shape-options button.selected {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent-deep);
+  transition: none;
+}
+.personalize-body .palette-option.selected > span {
+  box-shadow: 0 0 0 1px #dfe4dc;
+}
+.personalize-body .palette-option.selected small,
+.personalize-body .shape-options button.selected {
+  text-decoration: line-through;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-decoration-skip-ink: none;
+}
+.personalize-body .palette-option,
+.personalize-body .shape-options button {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 760px) {
+  .topbar-tools > .sign-in-button {
+    display: none;
+  }
+  .desktop-account-control {
+    display: none;
+  }
+  .mobile-drawer-sign-in {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: stretch;
+    width: 100%;
+    flex-shrink: 0;
+    min-height: 52px;
+    margin-top: auto;
+    padding: 16px 14px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
+  }
+  .desktop-account-menu {
+    display: none;
+  }
+  .mobile-account-menu {
+    display: grid;
+    flex-shrink: 0;
+    padding: 4px 14px 4px 52px;
+  }
+  .mobile-account-menu button {
+    min-height: 44px;
+    padding: 6px 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-deep);
+    text-align: left;
+    font: inherit;
+    font-size: var(--planner-copy-size);
+  }
+  .mobile-account-menu button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* The account button (signed in only) takes the bottom spot; for guests help moves down instead. */
+  .mobile-drawer-sign-in ~ .mobile-drawer-help {
+    margin-top: 0;
+  }
+}

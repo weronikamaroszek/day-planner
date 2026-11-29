@@ -1,0 +1,97 @@
+/* Keep desktop tool order; give the phone drawer a larger, date-first layout. */
+@media (min-width: 761px) {
+  .topbar-tools > .color-control {
+    order: 0;
+  }
+  .topbar-tools > .help-button {
+    order: 1;
+  }
+  .topbar-tools > .desktop-account-control {
+    order: 2;
+  }
+  .topbar-tools > .date-pill {
+    order: 3;
+  }
+}
+@media (max-width: 760px) {
+  .main-nav {
+    --planner-copy-size: 22px;
+  }
+  .mobile-drawer-heading {
+    gap: 8px;
+    letter-spacing: normal;
+    font-weight: 400;
+  }
+  .mobile-drawer-heading > button {
+    flex: 0 0 34px;
+  }
+  .drawer-date {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--planner-copy-size);
+    white-space: nowrap;
+  }
+  .drawer-date > span {
+    color: var(--accent);
+  }
+  .topbar-tools > .date-pill {
+    display: none;
+  }
+  .topbar-tools > .sign-in-button {
+    padding-left: 2px;
+  }
+  .topbar-tools .color-button,
+  .topbar-tools > .help-button,
+  .topbar-tools > .sign-in-button {
+    min-height: 44px;
+  }
+  .main-nav .nav-item {
+    min-height: 58px;
+    flex-basis: 58px;
+  }
+}
+
+.mobile-drawer-help {
+  display: none;
+}
+.task-modal .note-kicker,
+.task-modal .add-button,
+.task-modal .pin-on-save,
+.task-modal .pin-on-save small {
+  font-size: var(--planner-copy-size);
+}
+.task-modal .note-kicker {
+  letter-spacing: normal;
+}
+.task-modal .modal-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.task-modal .modal-actions > button {
+  min-width: 0;
+  padding: 10px 4px;
+  white-space: normal;
+}
+.task-modal .modal-actions .add-button {
+  justify-content: center;
+  gap: 4px;
+}
+@media (max-width: 760px) {
+  .topbar-tools > .help-button {
+    display: none;
+  }
+  .mobile-drawer-help {
+    display: inline-flex;
+    flex-shrink: 0;
+    min-height: 52px;
+    margin-top: auto;
+    padding: 16px 14px 0;
+  }
+}
+
+.mobile-drawer-sign-in {
+  display: none;
+}

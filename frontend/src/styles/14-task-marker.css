@@ -1,0 +1,24 @@
+.task-marker {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--check-radius, 5px);
+  background: var(--accent);
+}
+.app-shell[data-check-shape='diamond'] .task-marker {
+  transform: rotate(45deg);
+}
+@media (max-width: 760px) {
+  .list-section .task-row > .task-marker,
+  .quick-add .task-marker {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+  }
+}
+
+.choose-notebook-label {
+  min-width: 0;
+}

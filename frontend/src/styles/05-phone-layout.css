@@ -1,0 +1,366 @@
+/* Phone layout: keep the notes-like list easy to scan without page-level sideways scrolling. */
+@media (max-width: 600px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+  }
+  body {
+    overflow-x: hidden;
+  }
+  .app-shell {
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .topbar {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    padding: 7px 14px 0;
+    gap: 2px 8px;
+  }
+  .brand {
+    max-width: 100%;
+  }
+  .brand-lockup {
+    min-height: 43px;
+    transform: scale(0.82);
+    transform-origin: left center;
+  }
+  .brand-sun-layer {
+    width: 43px;
+    height: 43px;
+    flex-basis: 43px;
+  }
+  .brand-letter {
+    width: 20px;
+    height: 27px;
+    font-size: 23px;
+  }
+  .brand-word-gap {
+    width: 3px;
+  }
+  .topbar-tools {
+    min-width: 0;
+    gap: 4px;
+  }
+  .color-button {
+    gap: 5px;
+    padding: 6px 5px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .color-button-dot {
+    width: 11px;
+    height: 11px;
+  }
+  .date-pill {
+    gap: 5px;
+    margin-left: auto;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .main-nav {
+    order: 3;
+    flex: 0 0 calc(100% + 28px);
+    width: calc(100% + 28px);
+    max-width: 100vw;
+    min-width: 0;
+    height: 48px;
+    margin: 0 -14px;
+    padding: 0 8px;
+    justify-content: flex-start;
+    gap: 3px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border-top: 1px solid var(--accent-line);
+  }
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-item {
+    flex: 0 0 auto;
+    min-width: max-content;
+    height: 100%;
+    padding: 0 9px;
+    gap: 6px;
+    font-size: 14px;
+    scroll-snap-align: start;
+  }
+  .nav-emoji {
+    font-size: 15px;
+  }
+  .nav-item.active:after {
+    left: 9px;
+    right: 9px;
+    bottom: 0;
+  }
+  .nav-count {
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+
+  .page-content {
+    width: 100%;
+    max-width: 600px;
+    min-width: 0;
+    padding: 22px 14px 40px;
+  }
+  .page-heading {
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 17px;
+  }
+  .page-title-group {
+    min-width: 0;
+    gap: 10px;
+  }
+  .page-heading h1 {
+    font-size: 27px;
+    line-height: 1.15;
+  }
+  .page-heading p {
+    max-width: 30ch;
+    margin-top: 5px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .page-emoji-trigger {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 auto;
+  }
+
+  .list-section,
+  .history-list,
+  .history-detail {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 13px 13px 6px;
+    border-radius: 14px;
+  }
+  .section-title-row {
+    min-width: 0;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+  .section-title-row h2 {
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .section-hint,
+  .simple-progress,
+  .task-total {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .task-list {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  .task-row {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    gap: 8px;
+    padding: 8px 2px;
+    align-items: center;
+    touch-action: pan-y;
+  }
+  .drag-handle {
+    width: 13px;
+    flex-basis: 13px;
+    font-size: 15px;
+  }
+  .check-button {
+    width: 19px;
+    height: 19px;
+  }
+  .task-emoji-edit {
+    width: 28px;
+    flex-basis: 28px;
+    font-size: 24px;
+  }
+  .task-title {
+    display: block;
+    width: 0;
+    max-width: 100%;
+    min-width: 0;
+    flex: 1 1 0%;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .task-title-editable {
+    text-align: left;
+  }
+  .row-tools {
+    min-width: 0;
+    flex: 0 0 auto;
+    gap: 1px;
+  }
+  .row-tools button {
+    width: 24px;
+    height: 28px;
+    flex: 0 0 24px;
+    font-size: 16px;
+  }
+  .notebook-row {
+    flex-wrap: nowrap;
+  }
+  .notebook-actions {
+    min-width: 0;
+    flex: 0 0 auto;
+    gap: 4px;
+    margin-left: auto;
+  }
+  .notebook-actions .plan-button {
+    max-width: none;
+    padding: 6px 2px;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .pin-button {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .notebook-actions .row-tools button {
+    width: 26px;
+  }
+  .choose-notebook {
+    margin-top: 11px;
+  }
+  .choose-notebook-button {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .quick-add {
+    min-width: 0;
+    min-height: 52px;
+    gap: 10px;
+  }
+  .quick-add input {
+    min-width: 0;
+    width: 0;
+    font-size: 15px;
+  }
+  .completed-toggle {
+    min-height: 45px;
+    font-size: 14px;
+  }
+  .completed-group {
+    min-width: 0;
+  }
+
+  .history-layout {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  .history-detail {
+    min-height: 0;
+  }
+  .history-detail .section-title-row h2 {
+    font-family: var(--serif);
+    font-size: 16px;
+  }
+  .history-detail .task-row {
+    display: grid;
+    grid-template-columns: 19px minmax(0, 1fr);
+    column-gap: 9px;
+    row-gap: 2px;
+  }
+  .history-detail .task-row .check-button {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .history-detail .task-row .task-title {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .history-detail .task-row .restore-button,
+  .history-detail .task-row .history-status {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+    margin: 0;
+    white-space: normal;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .history-detail .completed-list .task-row .history-status {
+    grid-row: 2;
+  }
+  .history-detail .completed-list .task-row .task-title {
+    grid-column: 2;
+  }
+  .history-status {
+    font-size: 14px;
+  }
+
+  .notebook-picker {
+    max-width: 100%;
+    padding-inline: 10px;
+  }
+  .picker-row {
+    min-width: 0;
+    gap: 7px;
+    font-size: 14px;
+  }
+  .picker-row > span:nth-child(2) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .picker-row .plan-button {
+    flex: 0 0 auto;
+    font-size: 13px;
+  }
+  .emoji-popover {
+    max-width: calc(100vw - 28px);
+  }
+  .toast {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 28px);
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    padding-inline: 10px;
+  }
+  .main-nav {
+    flex-basis: calc(100% + 20px);
+    width: calc(100% + 20px);
+    margin-inline: -10px;
+  }
+  .nav-item {
+    padding-inline: 7px;
+  }
+  .page-content {
+    padding-inline: 10px;
+  }
+  .notebook-actions .plan-button {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,306 @@
+/* The viewport contains the shell; only overflowing lists scroll. */
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.app-shell {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.topbar {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.page-content {
+  width: 100%;
+  max-width: 900px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+.page-heading {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.page-title-group,
+.page-title-group > div:last-child {
+  min-width: 0;
+}
+.page-heading p {
+  overflow-wrap: anywhere;
+}
+.list-section,
+.history-list,
+.history-detail {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.list-section {
+  flex: 0 1 auto;
+}
+.section-title-row {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.section-title-row > div {
+  min-width: 0;
+}
+.section-hint {
+  margin-top: 0;
+}
+.simple-progress {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.task-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+.task-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.task-list {
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+/* On desktop the whole page scrolls, so a mouse wheel or touchpad works anywhere on it.
+   (Phones keep the fixed layout in which only the task list scrolls.) */
+@media (min-width: 761px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+  }
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .task-scroll {
+    overflow: visible;
+  }
+  /* The sign-in page had its own scroll area that kept the gesture from reaching the page. */
+  .app-shell .auth-page {
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
+}
+.task-row {
+  min-width: 0;
+  max-width: 100%;
+}
+.task-title {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.quick-add,
+.choose-notebook {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.quick-add {
+  position: relative;
+}
+.quick-add input {
+  width: 0;
+}
+.choose-notebook {
+  position: relative;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.choose-notebook-button {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.choose-notebook-button > span:first-child {
+  flex: 0 0 23px;
+}
+.notebook-picker {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  max-height: min(40dvh, 320px);
+  margin: 0;
+  padding: 8px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px #263b2d18;
+}
+.picker-row {
+  min-width: 0;
+}
+.picker-row > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.picker-row .plan-button {
+  white-space: normal;
+}
+.history-layout {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: 245px minmax(0, 1fr);
+}
+.history-list,
+.history-detail {
+  align-self: start;
+  max-height: 100%;
+}
+.history-detail .task-title {
+  width: auto;
+}
+@media (max-width: 760px) {
+  .app-shell {
+    overflow: hidden;
+  }
+  .page-content {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 18px 14px max(14px, env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+  .page-heading {
+    margin-bottom: 16px;
+  }
+  .page-heading h1 {
+    font-size: 32px;
+  }
+  .page-heading p {
+    max-width: none;
+  }
+  .list-section,
+  .history-list,
+  .history-detail {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+    padding: 12px 12px 6px;
+  }
+  .section-title-row {
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .section-hint,
+  .simple-progress {
+    line-height: 1.4;
+  }
+  .list-section .task-row {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-height: 56px;
+    gap: 6px;
+    padding: 9px 2px;
+  }
+  .list-section .task-row > .drag-handle {
+    width: 12px;
+    flex: 0 0 12px;
+  }
+  .list-section .task-row > .check-button {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+  }
+  .list-section .task-row > .task-emoji-edit {
+    width: 28px;
+    flex: 0 0 28px;
+    margin-inline: 6px;
+  }
+  .list-section .task-row > .task-title {
+    width: 0;
+    min-width: 0;
+    flex: 1 1 0%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .row-tools,
+  .notebook-actions {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .row-tools {
+    gap: 0;
+  }
+  .row-tools button,
+  .notebook-actions .row-tools button,
+  .pin-button {
+    width: 24px;
+    height: 28px;
+    flex: 0 0 24px;
+  }
+  .quick-add {
+    min-height: 52px;
+    padding: 3px 2px;
+    gap: 6px;
+  }
+  .quick-add .drag-handle {
+    flex: 0 0 12px;
+  }
+  .quick-add-checkbox {
+    width: 22px;
+    height: 22px;
+  }
+  .choose-notebook-button {
+    min-height: 52px;
+    padding: 6px 2px;
+  }
+  .completed-toggle {
+    min-height: 40px;
+  }
+  .history-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .history-list {
+    flex: 0 1 auto;
+    max-height: 30dvh;
+  }
+  .history-detail {
+    flex: 0 1 auto;
+  }
+  .history-detail .task-row {
+    column-gap: 12px;
+  }
+  .main-nav {
+    overflow-x: hidden;
+  }
+}

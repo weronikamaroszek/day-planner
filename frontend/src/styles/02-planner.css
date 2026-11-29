@@ -1,0 +1,299 @@
+/* The planner is organized around a plan made the night before. */
+.check-button {
+  border-radius: var(--check-radius, 50%);
+}
+.app-shell[data-check-shape='diamond'] .check-button,
+.app-shell[data-check-shape='diamond'] .quick-add-checkbox {
+  transform: rotate(45deg);
+}
+.app-shell[data-check-shape='diamond'] .check-button > span {
+  transform: rotate(-45deg);
+}
+.task-emoji {
+  flex: 0 0 auto;
+  width: 22px;
+  text-align: center;
+  font-size: 15px;
+}
+.notebook-actions {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-left: auto;
+}
+.pin-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8b938a;
+  font-size: 12px;
+  filter: grayscale(1);
+  opacity: 0.58;
+}
+.pin-button:hover {
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+.pin-button.is-pinned {
+  filter: none;
+  opacity: 1;
+}
+.plan-button:disabled {
+  color: #a8aea5;
+  cursor: default;
+}
+.notebook-picker {
+  margin-top: 16px;
+  padding: 16px 18px 6px;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--accent-pale);
+}
+.picker-empty {
+  margin: 4px 0 0;
+  color: #969e94;
+  font-size: 9px;
+}
+.picker-row {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 10%, #ffffff);
+  color: #606b61;
+  font-size: 10px;
+}
+.picker-row > span:nth-child(2) {
+  flex: 1;
+}
+.picker-empty {
+  padding: 12px 2px 14px;
+}
+.emoji-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.emoji-control {
+  position: relative;
+  flex: 0 0 auto;
+}
+.emoji-trigger {
+  width: 43px;
+  height: 43px;
+  border: 1px solid #e6e9e0;
+  border-radius: 10px;
+  background: #f8f8f3;
+  font-size: 22px;
+}
+.emoji-trigger:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.emoji-title-row .task-input {
+  flex: 1;
+  min-width: 0;
+}
+.emoji-popover {
+  position: absolute;
+  z-index: 30;
+  top: 49px;
+  left: 0;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--paper, #fffefa);
+  box-shadow: 0 12px 24px #263b2d22;
+}
+.emoji-picker-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--paper, #fffefa);
+  color: var(--accent-deep);
+  font-size: var(--planner-copy-size);
+}
+.emoji-picker-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 28px;
+}
+.emoji-popover aside {
+  border: 1px solid #e9ece5;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.emoji-loading {
+  width: 100%;
+  min-height: 120px;
+  padding: 16px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e9ece5;
+  border-radius: 12px;
+  background: #fffefa;
+  color: #8f998f;
+  font-size: var(--planner-copy-size);
+}
+.pin-on-save {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  gap: 3px 8px;
+  margin-top: 15px;
+  color: #596a5d;
+  font-size: 10px;
+}
+.pin-on-save input {
+  accent-color: var(--accent);
+}
+.pin-on-save small {
+  grid-column: 2;
+  color: #9aa198;
+  font-size: 9px;
+}
+.shape-options {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 13px;
+  margin-top: 12px;
+  border-top: 1px solid #efeee8;
+  color: #788176;
+  font-size: 10px;
+}
+.shape-options > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.shape-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 49px;
+  padding: 5px 3px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #7e887e;
+  font-size: 8px;
+}
+.shape-options button.selected {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.shape-options i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--accent);
+}
+.shape-options .shape-circle {
+  border-radius: 50%;
+}
+.shape-options .shape-square {
+  border-radius: 1px;
+}
+.shape-options .shape-rounded {
+  border-radius: 4px;
+}
+.shape-options .shape-diamond {
+  width: 10px;
+  height: 10px;
+  margin: 1px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+@media (max-width: 760px) {
+  .notebook-row {
+    flex-wrap: wrap;
+    padding-block: 9px;
+  }
+  .notebook-actions {
+    gap: 7px;
+  }
+  .notebook-actions .plan-button {
+    max-width: 84px;
+    white-space: normal;
+    text-align: right;
+    line-height: 1.3;
+  }
+  .notebook-actions .row-tools {
+    opacity: 1;
+  }
+}
+@media (max-width: 420px) {
+  .task-emoji {
+    width: 18px;
+    font-size: 13px;
+  }
+  .notebook-actions {
+    gap: 5px;
+  }
+  .pin-button {
+    font-size: 8px;
+  }
+  .notebook-actions .plan-button {
+    max-width: 71px;
+    font-size: 8px;
+  }
+  .notebook-picker {
+    padding-inline: 12px;
+  }
+  .picker-row {
+    gap: 6px;
+    font-size: 9px;
+  }
+}
+@media (max-width: 420px) {
+  .page-content {
+    padding-inline: 14px;
+  }
+  .page-heading {
+    align-items: flex-start;
+  }
+  .page-heading h1 {
+    font-size: 26px;
+  }
+  .page-heading .add-button {
+    margin-top: 25px;
+  }
+  .plan-button {
+    max-width: 83px;
+    white-space: normal;
+    line-height: 1.3;
+    text-align: right;
+  }
+  .history-detail .task-row {
+    gap: 7px;
+  }
+  .history-status {
+    font-size: 7px;
+  }
+  .restore-button {
+    font-size: 8px;
+  }
+}

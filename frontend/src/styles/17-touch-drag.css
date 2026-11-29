@@ -1,0 +1,51 @@
+.touch-drag-handle {
+  touch-action: none;
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+.touch-drag-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0 -8px;
+}
+.task-row.touch-drop-target {
+  box-shadow: inset 0 -3px var(--accent);
+}
+@media (max-width: 760px) {
+  .topbar > .brand {
+    width: 100%;
+    max-width: 370px;
+  }
+  .topbar > .brand .brand-lockup {
+    display: flex;
+    width: 100%;
+  }
+  .topbar > .brand .brand-sun-layer {
+    width: clamp(58px, 20vw, 84px);
+    height: clamp(58px, 20vw, 84px);
+    flex-basis: clamp(58px, 20vw, 84px);
+  }
+  .topbar > .brand .brand-cutout-word {
+    flex: 1;
+    min-width: 0;
+  }
+  .topbar > .brand .brand-letter {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: clamp(32px, 10vw, 42px);
+    font-size: clamp(25px, 8.5vw, 36px);
+  }
+}
+
+@media (max-width: 760px) {
+  .mobile-drawer-sign-in > span,
+  .mobile-drawer-help > span {
+    width: 30px;
+    flex: 0 0 30px;
+    font-size: 26px;
+    text-align: center;
+  }
+}

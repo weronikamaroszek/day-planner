@@ -1,0 +1,305 @@
+.default-emoji-setting {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--accent-line);
+}
+.default-emoji-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-deep);
+  font: inherit;
+  text-align: left;
+}
+.default-emoji-preview {
+  font-size: 30px;
+}
+.default-emoji-setting p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+.default-emoji-picker {
+  margin-top: 12px;
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .personalize-dialog {
+    width: min(600px, calc(100vw - 48px));
+  }
+  .personalize-content {
+    padding: 24px;
+  }
+  .personalize-body .palette-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px 8px;
+  }
+  .personalize-body .palette-row {
+    position: relative;
+    align-items: stretch;
+    padding-top: 24px;
+  }
+  .personalize-body .palette-option {
+    flex-direction: column;
+    gap: 9px;
+    padding: 6px 2px;
+    text-align: center;
+  }
+  /* Colour names in Polish and Swedish are longer; let them wrap inside their own column. */
+  .personalize-body .palette-option small {
+    max-width: 100%;
+    line-height: 1.2;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+  .personalize-body .palette-option > span {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+  .personalize-body .remove-palette {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 28px;
+    height: 28px;
+    font-size: 22px;
+  }
+  .personalize-body .save-color-favorite {
+    flex-direction: row;
+  }
+  .personalize-body .save-color-favorite input {
+    flex: 1;
+    width: auto;
+  }
+  .personalize-body .shape-options > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .personalize-body .shape-options button {
+    flex-direction: column;
+    gap: 10px;
+    min-height: 66px;
+  }
+}
+
+.personalize-kicker {
+  display: none;
+}
+@media (min-width: 761px) {
+  .personalize-dialog {
+    position: fixed;
+    inset: 76px 28px auto auto;
+    margin: 0;
+    width: 480px;
+    max-height: calc(100dvh - 92px);
+    border: 0;
+    border-radius: 28px;
+    box-shadow: 0 18px 48px #29372e20;
+  }
+  .personalize-dialog::backdrop {
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .personalize-content {
+    padding: 20px;
+    max-height: calc(100dvh - 92px);
+  }
+  .personalize-heading {
+    align-items: flex-start;
+  }
+  .personalize-kicker {
+    display: block;
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-size: var(--planner-copy-size);
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+  .personalize-body .palette-grid {
+    gap: 8px;
+    padding-block: 0 8px;
+  }
+  .personalize-body .palette-option > span {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+  .personalize-body .shape-options button {
+    min-height: 56px;
+  }
+}
+
+@media (min-width: 761px) {
+  .personalize-body .custom-color {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .personalize-body .shape-options {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .personalize-body .default-emoji-setting {
+    margin: 0 0 8px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--accent-line);
+    border-top: 0;
+  }
+  .personalize-body .default-emoji-setting p {
+    display: none;
+  }
+}
+
+@media (min-width: 761px) {
+  .personalize-dialog {
+    width: 400px;
+    border-radius: 20px;
+  }
+  .personalize-content {
+    padding: 18px;
+  }
+  .personalize-heading {
+    padding-bottom: 8px;
+  }
+  .personalize-kicker {
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+  .personalize-body .color-help {
+    margin-bottom: 4px;
+  }
+  .personalize-body .palette-grid {
+    gap: 4px;
+    padding-bottom: 4px;
+  }
+  .personalize-body .palette-option {
+    gap: 5px;
+    padding-block: 2px;
+  }
+  .personalize-body .palette-option > span {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+  .personalize-body .custom-color input {
+    width: 38px;
+    height: 34px;
+    flex-basis: 38px;
+  }
+  .personalize-body .save-color-favorite {
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .personalize-body .save-color-favorite input {
+    height: 36px;
+    padding-inline: 6px;
+  }
+  .personalize-body .save-color-favorite button {
+    min-height: 36px;
+    padding-inline: 6px;
+  }
+  .personalize-body .shape-options {
+    gap: 4px;
+  }
+  .personalize-body .shape-options button {
+    min-height: 48px;
+    gap: 6px;
+  }
+  .personalize-body .default-emoji-button {
+    min-height: 40px;
+  }
+}
+
+.personalize-body .default-emoji-button {
+  color: #788176;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.shape-options.mobile-text-options {
+  display: none;
+}
+@media (max-width: 760px) {
+  .quick-add input {
+    margin-inline-start: 6px;
+  }
+  .shape-options.mobile-text-options {
+    display: flex;
+  }
+  .personalize-body .mobile-text-options > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app-shell[data-mobile-text-size='medium'] {
+    --planner-copy-size: 16px;
+  }
+  .app-shell[data-mobile-text-size='small'] {
+    --planner-copy-size: 14px;
+  }
+  .app-shell[data-mobile-text-size='medium'] .main-nav {
+    --planner-copy-size: 18px;
+    --menu-icon-size: 22px;
+    --menu-icon-width: 26px;
+    --menu-row-height: 50px;
+    --menu-gap: 10px;
+    --menu-padding: 12px;
+  }
+  .app-shell[data-mobile-text-size='small'] .main-nav {
+    --planner-copy-size: 16px;
+    --menu-icon-size: 19px;
+    --menu-icon-width: 22px;
+    --menu-row-height: 44px;
+    --menu-gap: 8px;
+    --menu-padding: 10px;
+  }
+  .main-nav .nav-item {
+    height: auto;
+    min-height: var(--menu-row-height, 58px);
+    flex-basis: var(--menu-row-height, 58px);
+    gap: var(--menu-gap, 12px);
+    padding-inline: var(--menu-padding, 14px);
+    font-size: var(--planner-copy-size);
+  }
+  .main-nav .nav-emoji,
+  .main-nav .mobile-drawer-sign-in > span,
+  .main-nav .mobile-drawer-help > span {
+    width: var(--menu-icon-width, 30px);
+    flex-basis: var(--menu-icon-width, 30px);
+    font-size: var(--menu-icon-size, 26px);
+  }
+  .main-nav .nav-count,
+  .main-nav .color-button,
+  .main-nav .drawer-date,
+  .main-nav .mobile-drawer-sign-in,
+  .main-nav .mobile-drawer-help,
+  .main-nav .mobile-account-menu button {
+    font-size: var(--planner-copy-size);
+  }
+  .app-shell:not([data-mobile-text-size='large']) .main-nav .topbar-tools {
+    padding: var(--menu-padding);
+    gap: var(--menu-gap);
+    margin-block: var(--menu-gap);
+  }
+  .app-shell:not([data-mobile-text-size='large']) .main-nav .mobile-drawer-sign-in,
+  .app-shell:not([data-mobile-text-size='large']) .main-nav .mobile-drawer-help {
+    min-height: 44px;
+    padding: var(--menu-gap) var(--menu-padding) 0;
+    gap: var(--menu-gap);
+  }
+  .app-shell:not([data-mobile-text-size='large']) .main-nav .mobile-account-menu {
+    padding-inline: calc(var(--menu-padding) + var(--menu-icon-width) + var(--menu-gap))
+      var(--menu-padding);
+  }
+  .app-shell[data-mobile-text-size='medium'] .page-heading h1,
+  .app-shell[data-mobile-text-size='medium'] .personalize-heading h2 {
+    font-size: 29px;
+  }
+  .app-shell[data-mobile-text-size='small'] .page-heading h1,
+  .app-shell[data-mobile-text-size='small'] .personalize-heading h2 {
+    font-size: 26px;
+  }
+}
