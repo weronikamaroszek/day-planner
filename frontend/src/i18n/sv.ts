@@ -276,7 +276,7 @@ export const sv: Messages = {
     checkDetails: 'Kontrollera e-postadressen och använd ett lösenord på minst 12 tecken.',
     cannotCreate: 'Det gick inte att skapa kontot. Kontrollera dina uppgifter.',
     wrongCredentials: 'Fel e-postadress eller lösenord.',
-    cannotConnect: 'Det gick inte att ansluta. Kontrollera att backend är igång.',
+    cannotConnect: 'Det gick inte att ansluta. Kontrollera internetanslutningen och försök igen.',
   },
 
   profile: {

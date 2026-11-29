@@ -256,7 +256,7 @@ export const en = {
     checkDetails: 'Check your email and use a password of at least 12 characters.',
     cannotCreate: 'Unable to create this account. Please check your details.',
     wrongCredentials: 'Email or password is incorrect.',
-    cannotConnect: 'Unable to connect. Please make sure the local backend is running.',
+    cannotConnect: 'Unable to connect. Please check your internet connection and try again.',
   },
 
   profile: {

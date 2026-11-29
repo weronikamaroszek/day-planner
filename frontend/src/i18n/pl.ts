@@ -283,7 +283,7 @@ export const pl: Messages = {
     checkDetails: 'Sprawdź adres e-mail i użyj hasła z co najmniej 12 znakami.',
     cannotCreate: 'Nie udało się założyć konta. Sprawdź swoje dane.',
     wrongCredentials: 'Nieprawidłowy e-mail lub hasło.',
-    cannotConnect: 'Brak połączenia z serwerem. Sprawdź, czy backend działa.',
+    cannotConnect: 'Nie udało się połączyć. Sprawdź połączenie z internetem i spróbuj ponownie.',
   },
 
   profile: {
