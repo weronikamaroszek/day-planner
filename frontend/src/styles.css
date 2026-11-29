@@ -30,6 +30,7 @@ button {
   cursor: pointer;
 }
 button:focus-visible,
+[role='button']:focus-visible,
 a:focus-visible,
 input:focus-visible {
   outline: 3px solid #9ab19d;

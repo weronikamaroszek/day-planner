@@ -31,11 +31,38 @@ export function TaskDragHandle({
     },
     [],
   )
+  /** Keyboard alternative to dragging: swap with the row above or below in the same list. */
+  function moveByKey(handle: HTMLElement, step: -1 | 1) {
+    const list = handle.closest('.task-list')
+    if (!list) return
+    const rows = [...list.querySelectorAll<HTMLElement>('.task-row[data-task-id]')].filter(
+      (candidate) => candidate.closest('.task-list') === list,
+    )
+    const index = rows.findIndex((candidate) => candidate.dataset.taskId === taskId)
+    const neighbour = rows[index + step]?.dataset.taskId
+    if (index < 0 || !neighbour) return
+    onMove(neighbour)
+    // The row is moved in the page, which can drop focus, so put it back on this handle.
+    requestAnimationFrame(() => {
+      const moved = [...list.querySelectorAll<HTMLElement>('.task-row[data-task-id]')].find(
+        (candidate) => candidate.dataset.taskId === taskId,
+      )
+      moved?.querySelector<HTMLElement>('.touch-drag-handle')?.focus()
+    })
+  }
   return (
+    // A span with role="button", not a <button>, so dragging the row with a mouse still starts here.
     <span
       className="drag-handle touch-drag-handle"
+      role="button"
+      tabIndex={0}
       title={t.task.dragToReorder}
-      aria-label={t.task.dragToReorder}
+      aria-label={t.task.reorderLabel}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+        event.preventDefault()
+        moveByKey(event.currentTarget, event.key === 'ArrowUp' ? -1 : 1)
+      }}
       onPointerDown={(event) => {
         if (event.pointerType === 'mouse') return
         event.preventDefault()
@@ -55,13 +82,15 @@ export function TaskDragHandle({
           if (event.clientY < bounds.top + 36) scroller.scrollTop -= 12
           else if (event.clientY > bounds.bottom - 36) scroller.scrollTop += 12
         }
-        const row =
+        const hovered =
           document
             .elementFromPoint(event.clientX, event.clientY)
             ?.closest<HTMLElement>('.task-row') ?? null
         target.current?.classList.remove('touch-drop-target')
         target.current =
-          row && row.closest('.task-list') === list && row.dataset.taskId !== taskId ? row : null
+          hovered && hovered.closest('.task-list') === list && hovered.dataset.taskId !== taskId
+            ? hovered
+            : null
         target.current?.classList.add('touch-drop-target')
       }}
       onPointerUp={(event) => {

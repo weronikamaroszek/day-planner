@@ -62,6 +62,7 @@ export const sv: Messages = {
     remove: (title: string) => `Ta bort ${title}`,
     deleteTask: 'Ta bort uppgift',
     dragToReorder: 'Dra för att ändra ordning',
+    reorderLabel: 'Ändra ordning: dra, eller tryck på pil upp eller pil ned',
     alreadyPlanned: 'Redan planerad för i morgon',
     addToTomorrow: 'Lägg till i morgondagens plan',
     done: 'Klar',

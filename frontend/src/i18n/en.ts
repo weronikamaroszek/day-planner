@@ -62,6 +62,7 @@ export const en = {
     remove: (title: string) => `Remove ${title}`,
     deleteTask: 'Delete task',
     dragToReorder: 'Drag to reorder',
+    reorderLabel: 'Reorder: drag, or press the up or down arrow key',
     alreadyPlanned: 'Already planned for tomorrow',
     addToTomorrow: 'Add to tomorrow’s plan',
     done: 'Done',

@@ -62,6 +62,7 @@ export const pl: Messages = {
     remove: (title: string) => `Usuń: ${title}`,
     deleteTask: 'Usuń zadanie',
     dragToReorder: 'Przeciągnij, aby zmienić kolejność',
+    reorderLabel: 'Zmień kolejność: przeciągnij albo naciśnij strzałkę w górę lub w dół',
     alreadyPlanned: 'Już zaplanowane na jutro',
     addToTomorrow: 'Dodaj do planu na jutro',
     done: 'Zrobione',
