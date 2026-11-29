@@ -143,6 +143,8 @@ export const en = {
       Midnight: 'Midnight',
     } as Record<string, string>,
     removeColor: (name: string) => `Remove color ${name}`,
+    resetSettings: 'Restore default settings',
+    confirmReset: 'Restore default settings? Your favorite colors stay.',
     pickAnyColor: 'Pick any color',
     chooseAnyColor: 'Choose any custom color',
     nameColor: 'Name this color',

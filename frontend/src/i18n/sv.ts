@@ -143,6 +143,8 @@ export const sv: Messages = {
       Midnight: 'Midnatt',
     },
     removeColor: (name: string) => `Ta bort färgen ${name}`,
+    resetSettings: 'Återställ standardinställningar',
+    confirmReset: 'Vill du återställa standardinställningarna? Dina favoritfärger finns kvar.',
     pickAnyColor: 'Välj valfri färg',
     chooseAnyColor: 'Välj en egen färg',
     nameColor: 'Namnge färgen',

@@ -4235,6 +4235,18 @@ body,
   margin: 0 0 12px;
   line-height: 1.45;
 }
+/* A quiet text link at the end of Personalize, so it is not pressed by accident. */
+.personalize-body .reset-settings {
+  display: block;
+  margin: 18px auto 4px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #7a7f75;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .personalize-body .palette-grid {
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;

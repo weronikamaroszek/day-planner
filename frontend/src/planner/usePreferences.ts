@@ -42,9 +42,10 @@ export function usePreferences(storage: PlannerStorage) {
   useEffect(() => {
     storage.setItem(DEFAULT_TASK_EMOJI_KEY, defaultTaskEmoji)
   }, [storage, defaultTaskEmoji])
+  // An empty saved value means "no colour chosen" (after a reset), the same as no value at all.
   const [accent, setAccent] = useState(() => {
     try {
-      return storage.getItem(THEME_KEY) ?? DEFAULT_ACCENT
+      return storage.getItem(THEME_KEY) || DEFAULT_ACCENT
     } catch {
       return DEFAULT_ACCENT
     }
@@ -52,7 +53,7 @@ export function usePreferences(storage: PlannerStorage) {
   // Until a colour is chosen in Personalize, the background stays neutral cream.
   const [colorChosen, setColorChosen] = useState(() => {
     try {
-      return storage.getItem(THEME_KEY) !== null
+      return Boolean(storage.getItem(THEME_KEY))
     } catch {
       return false
     }
@@ -114,7 +115,20 @@ export function usePreferences(storage: PlannerStorage) {
     storage.setItem(SHAPE_KEY, checkShape)
   }, [storage, checkShape])
 
+  /** Back to the defaults. Favourite colours and page emojis stay. */
+  function resetToDefaults() {
+    setDefaultTaskEmoji(DEFAULT_TASK_EMOJI)
+    setAccent(DEFAULT_ACCENT)
+    setColorChosen(false)
+    // Storage has no remove, so an empty value marks "no colour chosen".
+    storage.setItem(THEME_KEY, '')
+    setHiddenPaletteNames([])
+    setCheckShape('circle')
+    setMobileTextSize('small')
+  }
+
   return {
+    resetToDefaults,
     mobileTextSize,
     setMobileTextSize,
     defaultTaskEmoji,

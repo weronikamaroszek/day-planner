@@ -154,6 +154,8 @@ export const pl: Messages = {
       Midnight: 'Noc',
     },
     removeColor: (name: string) => `Usuń kolor ${name}`,
+    resetSettings: 'Przywróć ustawienia domyślne',
+    confirmReset: 'Przywrócić ustawienia domyślne? Ulubione kolory zostaną.',
     pickAnyColor: 'Wybierz dowolny kolor',
     chooseAnyColor: 'Wybierz własny kolor',
     nameColor: 'Nazwij ten kolor',

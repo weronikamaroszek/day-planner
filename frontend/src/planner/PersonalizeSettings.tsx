@@ -25,6 +25,7 @@ export function PersonalizeSettings({
     setHiddenPaletteNames,
     checkShape,
     setCheckShape,
+    resetToDefaults,
   } = preferences
   const [favoriteColorName, setFavoriteColorName] = useState('')
   function saveFavoriteColor() {
@@ -148,6 +149,15 @@ export function PersonalizeSettings({
           ))}
         </div>
       </div>
+      <button
+        type="button"
+        className="reset-settings"
+        onClick={() => {
+          if (window.confirm(t.personalize.confirmReset)) resetToDefaults()
+        }}
+      >
+        {t.personalize.resetSettings}
+      </button>
     </>
   )
 }
