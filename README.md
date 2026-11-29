@@ -11,13 +11,14 @@ Live: [dayahead.weronikadev.com](https://dayahead.weronikadev.com) – guest mod
 - **Today, Tomorrow, All tasks, Pinned and History** views
 - Day change based on the local date, not on moving records at midnight
 - Pinned routines that are added to every new day automatically
-- Reordering by drag and drop, including touch on phones
-- Emoji per task, a personal accent colour and checkbox shape
+- Reordering by drag and drop, including touch on phones, or with the arrow keys from the keyboard
+- Emoji per task, a personal accent colour and checkbox shape, with one link to restore the default settings
 - **English, Polish and Swedish** – taken from the browser's language settings, or picked from the flag menu in the top bar (remembered per device)
 - **Guest mode** – data stays in the browser, no account needed
-- **Accounts** – the planner and settings are saved to the server and shared between devices
+- **Accounts** – the planner and settings are saved to the server and shared between devices. Only the owner has an account, so there is no Sign in button; the owner signs in at `/login`
 - **Sync conflict handling** – returning to the app loads newer data from other devices; if both devices changed data, the user chooses which version to keep
-- Installable on a phone's home screen (web app manifest)
+- Installable on a phone's home screen (web app manifest), with a link preview for LinkedIn and messengers (Open Graph)
+- Fonts served from the app itself, so visitors' browsers never contact Google Fonts
 
 ## Tech stack
 
@@ -69,12 +70,14 @@ App.tsx            connects the hooks with the header, the current page and the 
 AccountWorkspace   decides between guest and account data and syncs account changes
 pages/             one file per page: PlanPage, NotebookPage, RoutinesPage, HistoryPage
 components/        header, task rows, dialogs, calendar, emoji picker
-planner/           data and logic: types, storage, usePlannerStore, usePreferences, useToday
+planner/           data and logic: types, storage, usePlannerStore, usePreferences, useToday,
+                   and pure functions (plannerOperations, taskTitle, taskEmoji) with unit tests
 account/           sign-in, profile, account menu, CSRF header
 i18n/              en.ts, pl.ts, sv.ts and the language choice
+styles.css         imports styles/01-base.css … 18-personalize-sizes.css in a fixed order
 ```
 
-The hooks own the data and the rules; pages and components only display it and call named actions such as `addPlanTask` or `togglePinned`.
+The hooks own the data and the rules; pages and components only display it and call named actions such as `addPlanTask` or `togglePinned`. Rules that need tests live in pure functions that take the planner and return a new one, without React (the rest of `usePlannerStore` is marked with a TODO to follow).
 
 ### Backend (`backend/src/main/java/com/dayahead`)
 
@@ -102,7 +105,7 @@ security/  Spring Security configuration, rate limiting, password hashing
 - Session cookies (HttpOnly, SameSite, Secure in production) stored in PostgreSQL
 - CSRF protection on every request that changes data, and rate limiting on sign-in and registration
 - Registration closed by default; it can be opened for a single configured email
-- Passwords hashed with PBKDF2 using Spring Security's defaults (see `PasswordConfiguration`)
+- Passwords hashed with PBKDF2-HMAC-SHA256 and 600,000 iterations (OWASP's recommendation). Each hash names its algorithm, so it can be changed later; older hashes are upgraded at the next successful sign-in (see `PasswordConfiguration`)
 - Configuration and secrets come only from environment variables
 - In production only Caddy is reachable, and only from Cloudflare's IP ranges
 
@@ -129,7 +132,7 @@ Requirements: Docker Desktop and Node.js.
 
 To open the dev server from another device, list its host name in `DEV_ALLOWED_HOSTS` (comma-separated) before `npm run dev`.
 
-To create an account locally, set `ALLOWED_REGISTRATION_EMAIL` in `.env` before starting Compose. Database and backend ports listen only on `127.0.0.1`. PostgreSQL data is kept in the `day_ahead_db` Docker volume; removing the volume deletes it.
+To create an account locally, set `ALLOWED_REGISTRATION_EMAIL` in `.env` before starting Compose, then open `http://localhost:5173/login`. Database and backend ports listen only on `127.0.0.1`. PostgreSQL data is kept in the `day_ahead_db` Docker volume; removing the volume deletes it.
 
 ## Tests and code style
 
@@ -183,6 +186,7 @@ Weronika Maroszek – [LinkedIn](https://www.linkedin.com/in/wmaroszek/)
 
 ## Roadmap
 
+- Daily database backups on the server, kept off the server and test-restored
 - Android app with Capacitor
 - JSON export and backup
 - Password change
