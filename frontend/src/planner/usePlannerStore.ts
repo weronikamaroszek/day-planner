@@ -20,6 +20,12 @@ type PlannerStoreOptions = {
  * All saved tasks: the "All tasks" list (notebook) and the plan for each day.
  * Changes are saved to storage automatically. Pinned routines are added to
  * today's and tomorrow's plan whenever those plans are missing them.
+ *
+ * TODO (refactoring, not urgent): move the remaining operations (add, toggle, remove,
+ * rename, reorder, update...) out of this hook into pure functions in plannerOperations.ts,
+ * each with a short test, the way addNotebookTaskToPlan and syncTaskTitle already are.
+ * The hook then only calls them and shows the toast. One operation at a time; the app
+ * keeps working after each step.
  */
 export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: PlannerStoreOptions) {
   const [store, setStore] = useState<Store>(() => readStore(storage))
