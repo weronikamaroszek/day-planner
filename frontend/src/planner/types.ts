@@ -11,4 +11,5 @@ export type PlanTask = {
 export type Store = { notebook: NotebookTask[]; plans: Record<string, PlanTask[]> }
 export type ComposerTarget = 'plan' | 'notebook'
 export type Palette = { name: string; color: string }
-export type EmojiPage = 'today' | 'tomorrow' | 'notebook' | 'routines' | 'history'
+/** Every page has its own emoji, so this is the same list as View. */
+export type EmojiPage = View
