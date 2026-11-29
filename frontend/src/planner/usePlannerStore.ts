@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PlannerStorage } from './plannerStorage'
 import { STORAGE_KEY } from './constants'
 import { syncTaskEmoji } from './taskEmoji'
+import { syncTaskTitle } from './taskTitle'
 import { createTaskId, readStore } from './store'
 import type { NotebookTask, PlanTask, Store } from './types'
 import { t } from '../i18n'
@@ -166,11 +167,9 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
     }))
     notify(t.toast.removedFromAllTasks)
   }
+  /** Also renames its not-done copies in today's and future plans. */
   function renameNotebookTask(taskId: string, title: string) {
-    setStore((current) => ({
-      ...current,
-      notebook: current.notebook.map((item) => (item.id === taskId ? { ...item, title } : item)),
-    }))
+    setStore((current) => syncTaskTitle(current, taskId, title, todayKey))
   }
   function reorderTask(sourceId: string, targetId: string, key: string) {
     updatePlan(key, (items) => {
@@ -256,27 +255,27 @@ export function usePlannerStore({ storage, todayKey, tomorrowKey, notify }: Plan
     updatePlan(key, (items) => items.map((item) => (item.id === id ? { ...item, title } : item)))
   }
 
-  /** Saves an edited "All tasks" item and copies the change to its open copies in the plans. */
+  /**
+   * Saves an edited "All tasks" item. The name goes to its not-done copies in today's and
+   * future plans, and the emoji to all of today's and future copies.
+   */
   function updateNotebookTask(
     id: string,
     { title, emoji, pinned }: { title: string; emoji: string; pinned: boolean },
   ) {
-    setStore((current) => ({
-      ...current,
-      notebook: current.notebook.map((task) =>
-        task.id === id ? { ...task, title, emoji, pinned } : task,
-      ),
-      plans: {
-        ...current.plans,
-        [tomorrowKey]: (current.plans[tomorrowKey] ?? []).map((task) =>
-          task.notebookTaskId === id && !task.completed ? { ...task, title, emoji } : task,
-        ),
-      },
-    }))
-    setStore((current) => syncTaskEmoji(current, id, emoji, todayKey))
+    setStore((current) => {
+      const withPin = {
+        ...current,
+        notebook: current.notebook.map((task) => (task.id === id ? { ...task, pinned } : task)),
+      }
+      return syncTaskEmoji(syncTaskTitle(withPin, id, title, todayKey), id, emoji, todayKey)
+    })
     notify(t.toast.taskUpdated)
   }
-  /** Saves an edited plan task; its emoji is also copied to the linked "All tasks" item. */
+  /**
+   * Saves an edited plan task. The name stays in this day only, because a day can mean
+   * something different; the emoji is also copied to the linked "All tasks" item and its copies.
+   */
   function updatePlanTask(
     key: string,
     id: string,
