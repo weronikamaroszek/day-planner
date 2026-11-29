@@ -98,7 +98,7 @@ export const pl: Messages = {
     closePicker: 'Zamknij',
     allTasks: 'Wszystkie zadania',
     addToPlan: 'Dodaj do planu',
-    pickerEmpty: 'Brak niezaplanowanych zadań. Dodaj je w Wszystkich zadaniach.',
+    pickerEmpty: 'Brak niezaplanowanych zadań. Dodaj je we Wszystkich zadaniach.',
   },
   notebook: {
     heading: 'Niezaplanowane zadania',
@@ -107,7 +107,7 @@ export const pl: Messages = {
   },
   routines: {
     heading: 'Codzienne rutyny',
-    empty: 'Przypnij zadanie z Wszystkich zadań, a będzie częścią każdego nowego dnia.',
+    empty: 'Przypnij zadanie ze Wszystkich zadań, a będzie częścią każdego nowego dnia.',
   },
   history: {
     regionLabel: 'Dawne zadania',
@@ -234,7 +234,7 @@ export const pl: Messages = {
     pinned: 'Przypięte na każdy nowy dzień',
     unpinned: 'Odpięte od przyszłych planów',
     pinnedFromPlan: 'Przypięte na dziś i każdy nowy dzień',
-    removedFromAllTasks: 'Usunięto z wszystkich zadań',
+    removedFromAllTasks: 'Usunięto ze wszystkich zadań',
     movedToAllTasks: 'Przeniesiono do wszystkich zadań',
     addedToAllTasks: 'Dodano do wszystkich zadań',
     addedToRoutines: 'Dodano do przypiętych rutyn',
