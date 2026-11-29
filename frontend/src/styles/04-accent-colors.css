@@ -1,5 +1,8 @@
-/* User-selected cool color is mixed into the whole interface. */
-:root {
+/* User-selected cool color is mixed into the whole interface.
+   The shades are declared on .app-shell too, because that is where theme.ts sets --accent:
+   a variable is worked out where it is declared, so on :root alone they never saw the chosen colour. */
+:root,
+.app-shell {
   --accent-deep: color-mix(in srgb, var(--accent) 64%, #26392f);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, #ffffff);
   --accent-pale: color-mix(in srgb, var(--accent) 8%, #f8f6f1);

@@ -13,6 +13,10 @@
   --paper: #fffefa;
   --canvas: #f8f6f1;
   --serif: 'Lora', Georgia, serif;
+  /* Defaults only. theme.ts sets the chosen colour and checkbox shape on .app-shell. */
+  --accent: #ffc852;
+  --accent-ink: #17211c;
+  --check-radius: 50%;
 }
 * {
   box-sizing: border-box;
