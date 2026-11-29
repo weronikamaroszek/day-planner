@@ -114,6 +114,7 @@ export const sv: Messages = {
   },
 
   editDialog: {
+    close: 'Stäng',
     kickerNotebook: 'SPARA TILL RÄTT TILLFÄLLE',
     kickerTomorrow: 'GÖR MORGONDAGEN TILL DIN',
     kickerToday: 'LÄGG TILL I DAG',

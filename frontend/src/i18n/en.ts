@@ -114,6 +114,7 @@ export const en = {
   },
 
   editDialog: {
+    close: 'Close',
     kickerNotebook: 'SAVE IT FOR WHEN IT FITS',
     kickerTomorrow: 'MAKE TOMORROW YOURS',
     kickerToday: 'ADD TO TODAY',

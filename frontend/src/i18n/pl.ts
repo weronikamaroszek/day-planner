@@ -125,6 +125,7 @@ export const pl: Messages = {
   },
 
   editDialog: {
+    close: 'Zamknij',
     kickerNotebook: 'ZAPISZ NA WŁAŚCIWY MOMENT',
     kickerTomorrow: 'JUTRO NALEŻY DO CIEBIE',
     kickerToday: 'DODAJ DO DZISIAJ',

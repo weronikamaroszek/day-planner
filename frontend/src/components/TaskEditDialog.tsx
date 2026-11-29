@@ -43,7 +43,13 @@ export function TaskEditDialog({
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <form className="task-modal" onSubmit={submit}>
+      <form
+        className="task-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-edit-title"
+        onSubmit={submit}
+      >
         <div className="modal-heading">
           <div>
             <span className="note-kicker">
@@ -53,9 +59,14 @@ export function TaskEditDialog({
                   ? t.editDialog.kickerTomorrow
                   : t.editDialog.kickerToday}
             </span>
-            <h2>{t.editDialog.title}</h2>
+            <h2 id="task-edit-title">{t.editDialog.title}</h2>
           </div>
-          <button type="button" className="modal-close" onClick={onClose}>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label={t.editDialog.close}
+            onClick={onClose}
+          >
             ×
           </button>
         </div>
